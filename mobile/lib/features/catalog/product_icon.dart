@@ -10,3 +10,10 @@ IconData productIcon(String key) => switch (key) {
   'ship' => Icons.directions_boat_outlined,
   _ => Icons.shield_outlined,
 };
+
+/// Picture shown on a product's home tile instead of its icon, by product code.
+/// Add a file under assets/images/products/ and a line here to give another product one.
+String? productImage(String code) => switch (code) {
+  'motor' => 'assets/images/products/motor.jpg',
+  _ => null,
+};

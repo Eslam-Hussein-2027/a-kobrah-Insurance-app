@@ -97,14 +97,25 @@ class DashboardTab extends ConsumerWidget {
             AsyncView(
               value: ref.watch(productsProvider),
               onRetry: () => ref.invalidate(productsProvider),
-              builder: (products) => GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.45,
-                children: [for (final product in products) _ProductTile(product: product)],
+              builder: (products) => LayoutBuilder(
+                builder: (context, constraints) {
+                  const spacing = 10.0;
+                  final tileWidth = (constraints.maxWidth - spacing) / 2;
+                  // Square picture + two lines of text (grows with the phone's font size).
+                  final textHeight = MediaQuery.textScalerOf(context).scale(56) + 20;
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: products.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: spacing,
+                      crossAxisSpacing: spacing,
+                      mainAxisExtent: tileWidth + textHeight,
+                    ),
+                    itemBuilder: (_, index) => _ProductTile(product: products[index]),
+                  );
+                },
               ),
             ),
             const SizedBox(height: 14),
@@ -348,38 +359,54 @@ class _ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final image = productImage(product.code);
     return Material(
       color: Colors.white,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: AppColors.border),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
         onTap: () => context.push('/products/${product.code}'),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(productIcon(product.icon), color: AppColors.navy, size: 28),
-              const Spacer(),
-              Text(
-                product.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3),
-              ),
-              Text(
-                product.isInstant ? l10n.instantIssue : l10n.onRequest,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: product.isInstant ? AppColors.success : AppColors.muted,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: image != null
+                  ? Image.asset(image, fit: BoxFit.cover, semanticLabel: product.name)
+                  : ColoredBox(
+                      color: AppColors.navyTint,
+                      child: Icon(productIcon(product.icon), color: AppColors.navy, size: 52),
+                    ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3),
+                    ),
+                    Text(
+                      product.isInstant ? l10n.instantIssue : l10n.onRequest,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: product.isInstant ? AppColors.success : AppColors.muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

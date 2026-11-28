@@ -33,6 +33,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/products/
 
   fonts:
     # IBM Plex Sans Arabic (SIL OFL 1.1, assets/fonts/OFL.txt): Arabic + Latin in one family.
