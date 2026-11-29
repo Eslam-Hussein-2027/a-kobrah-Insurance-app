@@ -108,3 +108,12 @@ lib/
 - **Errors:** server messages are already localized (`Accept-Language`). Field errors are shown under the matching input.
 - **Bidi:** plate numbers, policy numbers and phone numbers are rendered LTR inside the RTL layout. Dates are written with Arabic month names and Western digits.
 - **Fonts:** IBM Plex Sans Arabic (SIL OFL 1.1), bundled in `assets/fonts`.
+
+## App icon
+
+Launcher icons (Android legacy + adaptive with a themed-icon layer, iOS, web/PWA) and the dashboard
+favicon are generated from the company mark in `tool/icons/mark.png`:
+
+```bash
+python3 mobile/tool/icons/make_icons.py mobile/tool/icons/mark.png mobile admin
+```
