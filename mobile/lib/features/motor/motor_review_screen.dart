@@ -164,6 +164,11 @@ class _PriceBreakdown extends StatelessWidget {
           InfoRow(label: l10n.basePrice, value: formatMoney(context, quote.basePrice)),
           for (final factor in quote.factors)
             InfoRow(label: '${factor.label} (${factor.input})', value: '× ${factor.multiplier}', ltr: true),
+          if (quote.fees.isNotEmpty) ...[
+            const Divider(height: 20),
+            InfoRow(label: l10n.netPremium, value: formatMoney(context, quote.netPremium)),
+            for (final fee in quote.fees) InfoRow(label: fee.label, value: formatMoney(context, fee.amount)),
+          ],
           const Divider(height: 20),
           InfoRow(label: l10n.total, value: formatMoney(context, quote.premium), emphasize: true),
         ],

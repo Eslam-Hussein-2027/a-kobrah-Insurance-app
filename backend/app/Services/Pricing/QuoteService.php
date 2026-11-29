@@ -14,13 +14,16 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * premium = base_price × vehicle_age_factor × engine_factor × claims_history_factor
+ * net premium = base_price × vehicle_age_factor × engine_factor × claims_history_factor
+ * premium     = net premium + fees (tax, supervision, stamp, issuance: PolicyFees)
  *
  * All multipliers come from the pricing_factors table (admin-configurable).
  * A missing range is treated as a configuration error — we never silently default to 1.0.
  */
 class QuoteService
 {
+    public function __construct(private readonly PolicyFees $fees) {}
+
     public function calculate(Vehicle $vehicle, CoverageType $coverageType): Quote
     {
         return $this->price($coverageType, [
@@ -70,12 +73,17 @@ class QuoteService
             ];
         }
 
+        $net = PolicyFees::money($premium);
+        $fees = $this->fees->for($net);
+
         return new Quote(
             vehicle: $vehicle,
             coverageType: $coverageType,
             basePrice: (string) $coverageType->base_price,
             factors: $applied,
-            premium: number_format(round($premium, 2, PHP_ROUND_HALF_UP), 2, '.', ''),
+            netPremium: $net,
+            fees: $fees,
+            premium: PolicyFees::total($net, $fees),
             currency: (string) config('insurance.currency'),
             calculatedAt: CarbonImmutable::now(),
         );

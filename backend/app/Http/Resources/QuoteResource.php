@@ -23,6 +23,12 @@ class QuoteResource extends JsonResource
                 'input' => $factor['input'],
                 'multiplier' => $factor['multiplier'],
             ], $quote->factors),
+            'net_premium' => $quote->netPremium,
+            'fees' => array_map(fn (array $fee) => [
+                'key' => $fee['key'],
+                'label' => __('fees.'.$fee['key']),
+                'amount' => $fee['amount'],
+            ], $quote->fees),
             'premium' => $quote->premium,
             'currency' => $quote->currency,
             'calculated_at' => $quote->calculatedAt->toIso8601String(),

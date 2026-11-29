@@ -51,6 +51,17 @@ return [
         'max_start_days_ahead' => (int) env('POLICY_MAX_START_DAYS_AHEAD', 60),
         'pdf_disk' => env('POLICY_PDF_DISK', 'local'),
         'pdf_directory' => 'policies',
+
+        // Charges added to the net premium of a compulsory motor policy, each printed on the policy as
+        // the regulator's form requires (labels in lang/{locale}/fees.php). "fixed" is an amount in LYD,
+        // "percent" a percentage of the net premium. Values taken from the company's current policies
+        // (net 13.18 → tax 0.50, supervision 0.07, stamp 0.25, issuance 10.00); confirm with the tariff.
+        'fees' => [
+            ['key' => 'tax', 'type' => 'fixed', 'value' => 0.50],
+            ['key' => 'supervision', 'type' => 'percent', 'value' => 0.5],
+            ['key' => 'stamp', 'type' => 'fixed', 'value' => 0.25],
+            ['key' => 'issuance', 'type' => 'fixed', 'value' => 10.00],
+        ],
     ],
 
     'travel' => [

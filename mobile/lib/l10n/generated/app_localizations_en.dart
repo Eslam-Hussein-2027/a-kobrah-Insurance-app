@@ -988,4 +988,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSaved => 'Your personal information was saved';
+
+  @override
+  String get netPremium => 'Net premium';
 }

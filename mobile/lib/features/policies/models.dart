@@ -43,18 +43,39 @@ class QuoteFactor {
   final String multiplier;
 }
 
+/// A charge added to the net premium (tax, supervision fee, stamp duty, issuance fee).
+typedef QuoteFee = ({String key, String label, String amount});
+
 class Quote {
-  const Quote({required this.basePrice, required this.factors, required this.premium, required this.currency});
+  const Quote({
+    required this.basePrice,
+    required this.factors,
+    required this.premium,
+    required this.currency,
+    String? netPremium,
+    this.fees = const [],
+  }) : netPremium = netPremium ?? premium;
 
   factory Quote.fromJson(Map<String, dynamic> json) => Quote(
     basePrice: json['base_price'].toString(),
     factors: (json['factors'] as List).cast<Map<String, dynamic>>().map(QuoteFactor.fromJson).toList(),
+    netPremium: json['net_premium']?.toString(),
+    fees: [
+      for (final fee in (json['fees'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (key: fee['key'] as String, label: fee['label'] as String, amount: fee['amount'].toString()),
+    ],
     premium: json['premium'].toString(),
     currency: json['currency'] as String,
   );
 
   final String basePrice;
   final List<QuoteFactor> factors;
+
+  /// Tariff price before fees.
+  final String netPremium;
+  final List<QuoteFee> fees;
+
+  /// What the customer pays: net premium + fees.
   final String premium;
   final String currency;
 }

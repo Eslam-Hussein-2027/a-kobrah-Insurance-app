@@ -102,6 +102,8 @@ class _MotorEstimateScreenState extends ConsumerState<MotorEstimateScreen> {
                 rows: [
                   (l10n.basePrice, formatMoney(context, quote.basePrice)),
                   for (final factor in quote.factors) ('${factor.label} (${factor.input})', '× ${factor.multiplier}'),
+                  if (quote.fees.isNotEmpty) (l10n.netPremium, formatMoney(context, quote.netPremium)),
+                  for (final fee in quote.fees) (fee.label, formatMoney(context, fee.amount)),
                 ],
               ),
               const SizedBox(height: 12),

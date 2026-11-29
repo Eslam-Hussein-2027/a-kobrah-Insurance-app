@@ -6,6 +6,14 @@ import { api } from '../lib/api';
 import { failureReasonLabel, formatDate, formatDateTime, formatMoney } from '../lib/format';
 import type { AdminPolicy } from '../lib/types';
 
+/** Charges on a compulsory motor policy (backend config/insurance.php → policy.fees). */
+const FEE_LABELS: Record<string, string> = {
+  tax: 'الضريبة',
+  supervision: 'رسوم الإشراف',
+  stamp: 'الدمغة',
+  issuance: 'رسوم الإصدار',
+};
+
 const FACTOR_LABELS: Record<string, string> = {
   vehicle_age: 'عمر المركبة',
   engine_cc: 'سعة المحرك',
@@ -170,7 +178,17 @@ export function PolicyDetailsPage() {
                   <span className="ltr">× {f.multiplier}</span>
                 </Field>
               ))}
-              <Field label="القسط">
+              {p.pricing_snapshot.net_premium && (
+                <Field label="صافي القسط">
+                  <span className="whitespace-nowrap">{formatMoney(p.pricing_snapshot.net_premium)}</span>
+                </Field>
+              )}
+              {p.pricing_snapshot.fees?.map((fee) => (
+                <Field key={fee.key} label={FEE_LABELS[fee.key] ?? fee.key}>
+                  <span className="whitespace-nowrap">{formatMoney(fee.amount)}</span>
+                </Field>
+              ))}
+              <Field label="الإجمالي">
                 <span className="whitespace-nowrap text-navy">{formatMoney(p.pricing_snapshot.premium)}</span>
               </Field>
             </>

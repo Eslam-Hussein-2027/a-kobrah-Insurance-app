@@ -997,4 +997,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get profileSaved => 'تم حفظ معلوماتك الشخصية';
+
+  @override
+  String get netPremium => 'صافي القسط';
 }

@@ -489,5 +489,6 @@
   "showPassword": "إظهار كلمة المرور",
   "hidePassword": "إخفاء كلمة المرور",
   "nationalNumberHint": "12 رقمًا يبدأ بـ 1 أو 2",
-  "profileSaved": "تم حفظ معلوماتك الشخصية"
+  "profileSaved": "تم حفظ معلوماتك الشخصية",
+  "netPremium": "صافي القسط"
 }

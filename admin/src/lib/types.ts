@@ -64,11 +64,13 @@ export interface Payment {
   created_at: string;
 }
 
-/** Motor: base × factors. Travel: price per traveller × travellers. */
+/** Motor: base × factors = net premium, + fees = premium. Travel: price per traveller × travellers. */
 export interface PricingSnapshot {
   product?: 'travel';
   base_price?: string;
   factors?: { type: string; input: number; multiplier: string }[];
+  net_premium?: string;
+  fees?: { key: string; amount: string }[];
   price_per_traveller?: string;
   travellers?: number;
   premium: string;

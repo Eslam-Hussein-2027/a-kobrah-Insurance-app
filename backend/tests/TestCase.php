@@ -31,6 +31,9 @@ abstract class TestCase extends BaseTestCase
 
         // Symfony's test requests default to "Accept-Language: en-us"; the mobile app always sends its UI language.
         $this->withHeader('Accept-Language', 'ar');
+
+        // Tariff tests check the net premium arithmetic; fees have their own test (PolicyFeesTest).
+        config(['insurance.policy.fees' => []]);
     }
 
     /**

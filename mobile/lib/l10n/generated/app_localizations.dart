@@ -1879,6 +1879,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تم حفظ معلوماتك الشخصية'**
   String get profileSaved;
+
+  /// No description provided for @netPremium.
+  ///
+  /// In ar, this message translates to:
+  /// **'صافي القسط'**
+  String get netPremium;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
