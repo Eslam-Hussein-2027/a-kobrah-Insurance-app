@@ -230,7 +230,7 @@ server   → fetchStatus() from the provider → PAID → policy ACTIVE → PDF 
 على التأمين), two A4 pages:
 
 1. Authority logo, title and QR code; company box (legal name, address, founding date, subscribed capital,
-   phone: `COMPANY_*`) and the legal basis (Law 28/1971); insured, policy and vehicle sections; the
+   phone: `config/insurance.php` → `company.policy_form`, `COMPANY_*` env) and the legal basis (Law 28/1971); insured, policy and vehicle sections; the
    premium table (net premium, tax, supervision fee, stamp duty, issuance fee, total); legal references,
    company stamp box.
 2. The general terms (`lang/ar/pdf.php` → `motor.terms`).

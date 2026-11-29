@@ -20,10 +20,14 @@ return [
         'address' => env('COMPANY_ADDRESS', 'بنغازي - ليبيا'),
         'phone' => env('COMPANY_PHONE', '0925441206'),
         'website' => env('COMPANY_WEBSITE', 'https://akobrah.ly'),
-        // Printed in the company box of the regulator's compulsory motor policy.
-        'legal_name' => env('COMPANY_LEGAL_NAME', 'شركة العربية الكبرى'),
-        'founded_on' => env('COMPANY_FOUNDED_ON', '27/10/2015'),
-        'subscribed_capital' => env('COMPANY_SUBSCRIBED_CAPITAL', '30,000,000.00'),
+        // Company box of the regulator's compulsory motor policy (may differ from the app's contact details).
+        'policy_form' => [
+            'legal_name' => env('COMPANY_LEGAL_NAME', 'شركة العربية الكبرى'),
+            'address' => env('COMPANY_POLICY_ADDRESS', 'بنغازي'),
+            'founded_on' => env('COMPANY_FOUNDED_ON', '27/10/2015'),
+            'subscribed_capital' => env('COMPANY_SUBSCRIBED_CAPITAL', '30,000,000.00'),
+            'phone' => env('COMPANY_POLICY_PHONE', '0911764759'),
+        ],
         // Shown in the app under "Branches & agents". Add agents here as they are appointed.
         'branches' => [
             [

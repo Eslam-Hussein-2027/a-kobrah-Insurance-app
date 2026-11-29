@@ -20,6 +20,7 @@
         ? __("vehicles.makes.{$vehicle->make}", [], 'ar')
         : $vehicle->make;
     $phone = fn (?string $local) => $local ? '+218'.ltrim($local, '0') : $dash;
+    $box = $company['policy_form'];
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -83,11 +84,11 @@
     <tr>
         <td style="width: 49%; vertical-align: top;" class="box">
             <table class="company">
-                <tr><td class="k">الشركة المصدرة للوثيقة</td><td>{{ $company['legal_name'] }}</td></tr>
-                <tr><td class="k">العنوان</td><td>{{ $company['address'] }}</td></tr>
-                <tr><td class="k">تاريخ التأسيس</td><td><bdo dir="ltr">{{ $company['founded_on'] }}</bdo></td></tr>
-                <tr><td class="k">رأس المال المكتتب به</td><td><bdo dir="ltr">{{ $company['subscribed_capital'] }}</bdo></td></tr>
-                <tr><td class="k">رقم هاتف الشركة</td><td><bdo dir="ltr">{{ $phone($company['phone']) }}</bdo></td></tr>
+                <tr><td class="k">الشركة المصدرة للوثيقة</td><td>{{ $box['legal_name'] }}</td></tr>
+                <tr><td class="k">العنوان</td><td>{{ $box['address'] }}</td></tr>
+                <tr><td class="k">تاريخ التأسيس</td><td><bdo dir="ltr">{{ $box['founded_on'] }}</bdo></td></tr>
+                <tr><td class="k">رأس المال المكتتب به</td><td><bdo dir="ltr">{{ $box['subscribed_capital'] }}</bdo></td></tr>
+                <tr><td class="k">رقم هاتف الشركة</td><td><bdo dir="ltr">{{ $phone($box['phone']) }}</bdo></td></tr>
             </table>
         </td>
         <td style="width: 2%;"></td>
