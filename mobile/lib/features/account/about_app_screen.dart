@@ -25,7 +25,7 @@ class AboutAppScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
         children: [
-          const Center(child: AppLogo(height: 72)),
+          const Center(child: AppLogo(height: 130, full: true)),
           const SizedBox(height: 14),
           Text(
             l10n.appTitle,

@@ -148,7 +148,7 @@ class CompanyTextScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            if (!_privacy) ...[const Center(child: AppLogo(height: 56)), const SizedBox(height: 20)],
+            if (!_privacy) ...[const Center(child: AppLogo(height: 120, full: true)), const SizedBox(height: 20)],
             for (final paragraph in paragraphs) ...[
               Text(paragraph, style: const TextStyle(fontSize: 15, height: 1.8)),
               const SizedBox(height: 14),

@@ -19,7 +19,7 @@ class SplashScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const AppLogo(height: 72),
+              const AppLogo(height: 150, full: true),
               const SizedBox(height: 40),
               if (auth.hasError) ...[
                 Text(errorMessage(context, auth.error!), textAlign: TextAlign.center),

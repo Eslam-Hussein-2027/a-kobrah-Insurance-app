@@ -48,7 +48,7 @@ class DashboardTab extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const AppLogo(height: 34),
+                const AppLogo(height: 38),
                 const Spacer(),
                 _SquareButton(
                   icon: Icons.headset_mic_outlined,

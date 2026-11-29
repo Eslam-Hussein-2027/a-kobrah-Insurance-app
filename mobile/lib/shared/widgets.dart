@@ -8,14 +8,25 @@ export 'choice_field.dart';
 export 'formatters.dart';
 export 'ui.dart';
 
+/// The company logo. [full] is the stacked logo with the English name (large spots: sign-in, splash,
+/// about); the default compact one puts the mark beside the Arabic name (headers).
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.height = 56});
+  const AppLogo({super.key, this.height = 56, this.full = false});
 
   final double height;
+  final bool full;
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset('assets/images/logo.png', height: height, fit: BoxFit.contain);
+    return Image.asset(
+      full ? 'assets/images/logo_full.png' : 'assets/images/logo.png',
+      height: height,
+      fit: BoxFit.contain,
+      // Decode at the size it is drawn: sharper edges than scaling the big image on every frame.
+      cacheHeight: (height * MediaQuery.devicePixelRatioOf(context)).round(),
+      filterQuality: FilterQuality.medium,
+      semanticLabel: context.l10n.appTitle,
+    );
   }
 }
 

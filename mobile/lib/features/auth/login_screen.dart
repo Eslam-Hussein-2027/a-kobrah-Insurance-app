@@ -67,7 +67,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const AppLogo(height: 56),
+                      const AppLogo(height: 120, full: true),
                       const SizedBox(height: 36),
                       AuthHeader(title: l10n.loginTitle, subtitle: l10n.loginWelcomeBack),
                       const SizedBox(height: 28),
