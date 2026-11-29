@@ -101,7 +101,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get year => 'سنة الصنع';
 
   @override
-  String get engineCc => 'قوة المحرك';
+  String get engineCc => 'سعة المحرك';
 
   @override
   String get ccUnit => 'سي سي';
@@ -1000,4 +1000,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get netPremium => 'صافي القسط';
+
+  @override
+  String get horsepower => 'القوة بالحصان';
+
+  @override
+  String get horsepowerHint => 'كما في رخصة السير، مثال: 16';
+
+  @override
+  String get payloadTons => 'الحمولة (لمركبات النقل)';
+
+  @override
+  String get payloadHint => 'اتركها فارغة إن لم تكن مركبة نقل';
+
+  @override
+  String get tonsUnit => 'طن';
 }

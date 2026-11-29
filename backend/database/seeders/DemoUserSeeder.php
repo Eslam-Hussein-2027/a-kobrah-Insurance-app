@@ -43,6 +43,7 @@ class DemoUserSeeder extends Seeder
                     'country_of_origin' => 'japan',
                     'license_purpose' => 'private',
                     'seats' => 5,
+                    'horsepower' => 12,
                     'licensing_authority' => 'benghazi',
                     'plate_no' => '5-123456',
                     'make' => 'Toyota',

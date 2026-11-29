@@ -29,6 +29,8 @@ describe('policySubject', () => {
         model: 'Corolla',
         year: 2019,
         engine_cc: 1600,
+        horsepower: 12,
+        payload_tons: null,
         owner_name: 'أحمد الشريف',
         owner_address: 'بنغازي',
         color: { value: 'white', label: 'أبيض' },

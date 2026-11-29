@@ -29,6 +29,7 @@ class VehicleFactory extends Factory
             'model' => fake()->randomElement(['Corolla', 'Elantra', 'Cerato', 'Sunny', 'Optra']),
             'year' => fake()->numberBetween(2010, (int) now()->year),
             'engine_cc' => fake()->randomElement([1300, 1600, 2000]),
+            'horsepower' => fake()->numberBetween(8, 20),
             'color' => fake()->randomElement(VehicleColor::cases()),
             'country_of_origin' => fake()->randomElement([ManufactureCountry::Japan, ManufactureCountry::SouthKorea]),
             'license_purpose' => LicensePurpose::Private,

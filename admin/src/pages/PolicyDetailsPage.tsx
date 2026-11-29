@@ -123,13 +123,17 @@ export function PolicyDetailsPage() {
                 <Field label="سنة الصنع">
                   <span className="ltr">{p.vehicle.year}</span>
                 </Field>
-                <Field label="قوة المحرك">
+                <Field label="سعة المحرك">
                   <span className="ltr">{p.vehicle.engine_cc}</span> سي سي
+                </Field>
+                <Field label="القوة بالحصان">
+                  <span className="ltr">{p.vehicle.horsepower ?? '—'}</span>
                 </Field>
                 <Field label="اللون">{p.vehicle.color?.label ?? '—'}</Field>
                 <Field label="بلد الصنع">{p.vehicle.country_of_origin?.label ?? '—'}</Field>
                 <Field label="الغرض من الترخيص">{p.vehicle.license_purpose?.label ?? '—'}</Field>
                 <Field label="عدد الركاب">{p.vehicle.seats ?? '—'}</Field>
+                {p.vehicle.payload_tons && <Field label="الحمولة">{p.vehicle.payload_tons} طن</Field>}
                 <Field label="جهة الترخيص">{p.vehicle.licensing_authority?.label ?? '—'}</Field>
               </>
             )}

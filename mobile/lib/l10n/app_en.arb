@@ -298,5 +298,10 @@
   "hidePassword": "Hide password",
   "nationalNumberHint": "12 digits starting with 1 or 2",
   "profileSaved": "Your personal information was saved",
-  "netPremium": "Net premium"
+  "netPremium": "Net premium",
+  "horsepower": "Horsepower",
+  "horsepowerHint": "As on the registration, e.g. 16",
+  "payloadTons": "Payload (goods vehicles)",
+  "payloadHint": "Leave empty if not a goods vehicle",
+  "tonsUnit": "t"
 }

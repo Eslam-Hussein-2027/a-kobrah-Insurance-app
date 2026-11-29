@@ -15,7 +15,7 @@ class StoreVehicleRequest extends ApiRequest
 {
     protected function numericInputs(): array
     {
-        return ['year', 'engine_cc', 'seats'];
+        return ['year', 'engine_cc', 'horsepower', 'seats', 'payload_tons'];
     }
 
     protected function prepareForValidation(): void
@@ -55,11 +55,15 @@ class StoreVehicleRequest extends ApiRequest
                 'between:'.config('insurance.validation.min_vehicle_year').','.(now()->year + 1),
             ],
             'engine_cc' => ['required', 'integer', 'between:50,10000'],
+            // As written on the registration (القوة بالحصان).
+            'horsepower' => ['required', 'integer', 'between:1,2000'],
             'color' => ['required', Rule::enum(VehicleColor::class)],
             'country_of_origin' => ['required', Rule::enum(ManufactureCountry::class)],
             'license_purpose' => ['required', Rule::enum(LicensePurpose::class)],
             'seats' => ['required', 'integer', 'between:'.config('vehicles.seats.min').','.config('vehicles.seats.max')],
             'licensing_authority' => ['required', Rule::enum(LicensingAuthority::class)],
+            // Goods vehicles only, in tonnes.
+            'payload_tons' => ['nullable', 'numeric', 'between:0,200'],
         ];
     }
 }

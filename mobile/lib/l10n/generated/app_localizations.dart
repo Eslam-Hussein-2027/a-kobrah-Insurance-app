@@ -269,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @engineCc.
   ///
   /// In ar, this message translates to:
-  /// **'قوة المحرك'**
+  /// **'سعة المحرك'**
   String get engineCc;
 
   /// No description provided for @ccUnit.
@@ -1885,6 +1885,36 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'صافي القسط'**
   String get netPremium;
+
+  /// No description provided for @horsepower.
+  ///
+  /// In ar, this message translates to:
+  /// **'القوة بالحصان'**
+  String get horsepower;
+
+  /// No description provided for @horsepowerHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'كما في رخصة السير، مثال: 16'**
+  String get horsepowerHint;
+
+  /// No description provided for @payloadTons.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحمولة (لمركبات النقل)'**
+  String get payloadTons;
+
+  /// No description provided for @payloadHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتركها فارغة إن لم تكن مركبة نقل'**
+  String get payloadHint;
+
+  /// No description provided for @tonsUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'طن'**
+  String get tonsUnit;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

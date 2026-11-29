@@ -991,4 +991,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get netPremium => 'Net premium';
+
+  @override
+  String get horsepower => 'Horsepower';
+
+  @override
+  String get horsepowerHint => 'As on the registration, e.g. 16';
+
+  @override
+  String get payloadTons => 'Payload (goods vehicles)';
+
+  @override
+  String get payloadHint => 'Leave empty if not a goods vehicle';
+
+  @override
+  String get tonsUnit => 't';
 }

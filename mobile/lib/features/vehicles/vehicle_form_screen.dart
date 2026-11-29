@@ -30,10 +30,12 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     'model',
     'color',
     'engine_cc',
+    'horsepower',
     'country_of_origin',
     'year',
     'license_purpose',
     'seats',
+    'payload_tons',
     'plate_no',
     'vin',
     'licensing_authority',
@@ -48,7 +50,9 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   late final _ownerAddress = TextEditingController(text: _vehicle?.ownerAddress);
   late final _model = TextEditingController(text: _vehicle?.model);
   late final _engine = TextEditingController(text: _vehicle?.engineCc.toString());
+  late final _horsepower = TextEditingController(text: _vehicle?.horsepower?.toString());
   late final _seats = TextEditingController(text: _vehicle?.seats?.toString());
+  late final _payload = TextEditingController(text: _vehicle?.payloadTons);
   late final _plate = TextEditingController(text: _vehicle?.plateNo);
   late final _vin = TextEditingController(text: _vehicle?.vin);
 
@@ -66,7 +70,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_ownerName, _ownerAddress, _model, _engine, _seats, _plate, _vin]) {
+    for (final c in [_ownerName, _ownerAddress, _model, _engine, _horsepower, _seats, _payload, _plate, _vin]) {
       c.dispose();
     }
     super.dispose();
@@ -87,10 +91,12 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       model: _model.text.trim(),
       year: int.parse(_year!),
       engineCc: _number(_engine),
+      horsepower: _number(_horsepower),
       color: _color!,
       countryOfOrigin: _country!,
       licensePurpose: _purpose!,
       seats: _number(_seats),
+      payloadTons: _payload.text.trim().isEmpty ? null : toWesternDigits(_payload.text.trim()),
       licensingAuthority: _authority!,
     );
 
@@ -226,6 +232,17 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                   ),
                   LabeledField(
                     required: true,
+                    label: l10n.horsepower,
+                    child: _NumberField(
+                      controller: _horsepower,
+                      maxLength: 4,
+                      hint: l10n.horsepowerHint,
+                      errorText: _errors['horsepower'],
+                      validator: _requiredText,
+                    ),
+                  ),
+                  LabeledField(
+                    required: true,
                     label: l10n.countryOfOrigin,
                     child: ChoiceField(
                       key: const ValueKey('country_of_origin'),
@@ -281,6 +298,20 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                             ? l10n.numberBetween(options.minSeats, options.maxSeats)
                             : null;
                       },
+                    ),
+                  ),
+                  LabeledField(
+                    label: l10n.payloadTons,
+                    child: TextFormField(
+                      controller: _payload,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      textDirection: TextDirection.ltr,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.٫]'))],
+                      decoration: InputDecoration(
+                        hintText: l10n.payloadHint,
+                        suffixText: l10n.tonsUnit,
+                        errorText: _errors['payload_tons'],
+                      ),
                     ),
                   ),
                   LabeledField(

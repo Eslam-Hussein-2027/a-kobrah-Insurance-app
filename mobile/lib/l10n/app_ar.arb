@@ -43,7 +43,7 @@
   "make": "نوع المركبة",
   "model": "الطراز",
   "year": "سنة الصنع",
-  "engineCc": "قوة المحرك",
+  "engineCc": "سعة المحرك",
   "ccUnit": "سي سي",
   "save": "حفظ",
   "delete": "حذف",
@@ -490,5 +490,10 @@
   "hidePassword": "إخفاء كلمة المرور",
   "nationalNumberHint": "12 رقمًا يبدأ بـ 1 أو 2",
   "profileSaved": "تم حفظ معلوماتك الشخصية",
-  "netPremium": "صافي القسط"
+  "netPremium": "صافي القسط",
+  "horsepower": "القوة بالحصان",
+  "horsepowerHint": "كما في رخصة السير، مثال: 16",
+  "payloadTons": "الحمولة (لمركبات النقل)",
+  "payloadHint": "اتركها فارغة إن لم تكن مركبة نقل",
+  "tonsUnit": "طن"
 }

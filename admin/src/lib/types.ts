@@ -25,6 +25,8 @@ export interface Vehicle {
   model: string;
   year: number;
   engine_cc: number;
+  horsepower: number | null;
+  payload_tons: string | null;
   /** Registration details: null for vehicles added before they were asked. */
   owner_name: string | null;
   owner_address: string | null;

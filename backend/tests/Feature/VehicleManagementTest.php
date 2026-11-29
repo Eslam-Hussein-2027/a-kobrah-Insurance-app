@@ -24,6 +24,7 @@ class VehicleManagementTest extends TestCase
             'model' => 'Corolla',
             'year' => 2019,
             'engine_cc' => 1600,
+            'horsepower' => '١٢',
             'color' => 'white',
             'country_of_origin' => 'japan',
             'license_purpose' => 'private',
@@ -47,6 +48,8 @@ class VehicleManagementTest extends TestCase
             ->assertJsonPath('data.country_of_origin.label', 'اليابان')
             ->assertJsonPath('data.license_purpose.label', 'خاصة')
             ->assertJsonPath('data.seats', 5)
+            ->assertJsonPath('data.horsepower', 12)
+            ->assertJsonPath('data.payload_tons', null)
             ->assertJsonPath('data.licensing_authority.label', 'مرور بنغازي')
             ->assertJsonPath('data.details_complete', true)
             ->assertJsonPath('message', 'تمت إضافة المركبة بنجاح.');
@@ -73,6 +76,14 @@ class VehicleManagementTest extends TestCase
             ->postJson('/api/v1/vehicles', $this->payload(['color' => 'purple', 'seats' => 0, 'licensing_authority' => 'cairo']))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['color', 'seats', 'licensing_authority']);
+    }
+
+    public function test_goods_vehicles_can_carry_a_payload(): void
+    {
+        $this->actingAsUser($this->customer())
+            ->postJson('/api/v1/vehicles', $this->payload(['license_purpose' => 'private_transport', 'payload_tons' => '٣.٥']))
+            ->assertCreated()
+            ->assertJsonPath('data.payload_tons', '3.50');
     }
 
     public function test_a_brand_that_is_not_listed_can_still_be_typed(): void
@@ -103,7 +114,8 @@ class VehicleManagementTest extends TestCase
             ->postJson('/api/v1/vehicles', [])
             ->assertUnprocessable()
             ->assertJsonPath('errors.plate_no.0', 'حقل رقم اللوحة مطلوب.')
-            ->assertJsonPath('errors.engine_cc.0', 'حقل قوة المحرك مطلوب.')
+            ->assertJsonPath('errors.engine_cc.0', 'حقل سعة المحرك مطلوب.')
+            ->assertJsonPath('errors.horsepower.0', 'حقل القوة بالحصان مطلوب.')
             ->assertJsonPath('errors.owner_name.0', 'حقل اسم المالك مطلوب.')
             ->assertJsonPath('errors.licensing_authority.0', 'حقل جهة الترخيص مطلوب.');
     }

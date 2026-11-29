@@ -117,8 +117,9 @@ void main() {
     await tester.tap(find.byType(PrimaryButton));
     await tester.pumpAndSettle();
 
-    // owner name, address, make, model, colour, engine, country, year, purpose, seats, plate, vin, authority
-    expect(find.text('هذا الحقل مطلوب'), findsNWidgets(13));
+    // owner name, address, make, model, colour, engine, horsepower, country, year, purpose, seats, plate, vin,
+    // authority (payload is optional)
+    expect(find.text('هذا الحقل مطلوب'), findsNWidgets(14));
     expect(repository.created, isEmpty);
   });
 
@@ -140,6 +141,7 @@ void main() {
     await _type(tester, 'Corolla', 'Niva');
     await _choose(tester, 'color', 'أبيض');
     await _type(tester, '1600', '١٦٠٠');
+    await _type(tester, 'كما في رخصة السير، مثال: 16', '١٢');
     await _choose(tester, 'country_of_origin', 'اليابان');
     await _choose(tester, 'year', '2019');
     await _choose(tester, 'license_purpose', 'خاصة');
@@ -166,10 +168,12 @@ void main() {
       'model': 'Niva',
       'year': 2019,
       'engine_cc': 1600,
+      'horsepower': 12,
       'color': 'white',
       'country_of_origin': 'japan',
       'license_purpose': 'private',
       'seats': 5,
+      'payload_tons': null,
       'licensing_authority': 'benghazi',
     });
     expect(find.text('open'), findsOneWidget); // back on the previous screen

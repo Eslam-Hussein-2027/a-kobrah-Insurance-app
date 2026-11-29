@@ -17,6 +17,8 @@ class Vehicle {
     required this.engineCc,
     this.ownerName,
     this.ownerAddress,
+    this.horsepower,
+    this.payloadTons,
     this.color,
     this.countryOfOrigin,
     this.licensePurpose,
@@ -35,6 +37,8 @@ class Vehicle {
     engineCc: (json['engine_cc'] as num).toInt(),
     ownerName: json['owner_name'] as String?,
     ownerAddress: json['owner_address'] as String?,
+    horsepower: (json['horsepower'] as num?)?.toInt(),
+    payloadTons: json['payload_tons']?.toString(),
     color: _choice(json['color']),
     countryOfOrigin: _choice(json['country_of_origin']),
     licensePurpose: _choice(json['license_purpose']),
@@ -55,6 +59,12 @@ class Vehicle {
   // the app asks to complete them before a new policy is issued.
   final String? ownerName;
   final String? ownerAddress;
+
+  /// As on the registration (القوة بالحصان).
+  final int? horsepower;
+
+  /// Goods vehicles only, e.g. "3.50".
+  final String? payloadTons;
   final Choice? color;
   final Choice? countryOfOrigin;
   final Choice? licensePurpose;
@@ -75,11 +85,13 @@ class VehicleInput {
     required this.model,
     required this.year,
     required this.engineCc,
+    required this.horsepower,
     required this.color,
     required this.countryOfOrigin,
     required this.licensePurpose,
     required this.seats,
     required this.licensingAuthority,
+    this.payloadTons,
   });
 
   final String ownerName;
@@ -90,11 +102,13 @@ class VehicleInput {
   final String model;
   final int year;
   final int engineCc;
+  final int horsepower;
   final String color;
   final String countryOfOrigin;
   final String licensePurpose;
   final int seats;
   final String licensingAuthority;
+  final String? payloadTons;
 
   Map<String, dynamic> toJson() => {
     'owner_name': ownerName,
@@ -105,10 +119,12 @@ class VehicleInput {
     'model': model,
     'year': year,
     'engine_cc': engineCc,
+    'horsepower': horsepower,
     'color': color,
     'country_of_origin': countryOfOrigin,
     'license_purpose': licensePurpose,
     'seats': seats,
+    'payload_tons': payloadTons,
     'licensing_authority': licensingAuthority,
   };
 }
