@@ -41,6 +41,8 @@ Android emulator, with the API on the same machine (`php artisan serve`):
 flutter run
 ```
 
+Android phone on a USB cable, against the local server (Windows): start the server (`php artisan serve` in `backend`), then run `run-phone.cmd` from this folder. It checks the server is up, runs `adb reverse tcp:8000 tcp:8000` so the phone's `localhost:8000` reaches this computer, and starts `flutter run` with `API_BASE_URL=http://localhost:8000/api/v1`. Run it again after unplugging the cable: the reverse rule is lost on disconnect.
+
 Real device or production server:
 
 ```bash
