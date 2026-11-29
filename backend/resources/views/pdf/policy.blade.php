@@ -1,91 +1,244 @@
-@extends('pdf.layouts.policy')
+@php
+    /**
+     * Compulsory motor policy in the Insurance Supervisory Authority's format (هيئة الإشراف على التأمين):
+     * page 1 the certificate, page 2 the general terms. Arabic, RTL, A4, black & white.
+     *
+     * mPDF notes: numbers, dates and Latin text next to Arabic are wrapped in <bdo dir="ltr"> so the
+     * BiDi algorithm does not reorder them; tables use separate borders for the boxed values.
+     *
+     * @var \App\Models\Policy $policy
+     * @var \App\Models\Vehicle $vehicle
+     * @var \App\Models\User $customer
+     */
+    $text = __('pdf.motor');
+    $dash = '-';
+    $snapshot = (array) $policy->pricing_snapshot;
+    $fees = collect($snapshot['fees'] ?? [])->pluck('amount', 'key');
+    $money = fn ($value) => number_format((float) $value, 2, '.', ',');
+    $date = fn ($value) => $value?->format('d/m/Y');
+    $make = \Illuminate\Support\Facades\Lang::has("vehicles.makes.{$vehicle->make}", 'ar')
+        ? __("vehicles.makes.{$vehicle->make}", [], 'ar')
+        : $vehicle->make;
+    $phone = fn (?string $local) => $local ? '+218'.ltrim($local, '0') : $dash;
+@endphp
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ $policy->policy_no }}</title>
+    <style>
+        @page { margin: 8mm 10mm 7mm 10mm; }
 
-{{-- A4 printable motor policy. @var \App\Models\Policy $policy --}}
-@php($money = number_format((float) $policy->premium, 2))
+        body { font-family: amiri; font-size: 10pt; color: #000; }
+        table { width: 100%; }
 
-@section('title_ar', 'وثيقة تأمين سيارة')
-@section('title_en', 'MOTOR INSURANCE POLICY')
-@section('footer_hint', 'للتحقق من صحة الوثيقة امسح رمز QR بكاميرا الهاتف، أو أدخل رقم الوثيقة ورقم اللوحة في:')
+        .title { font-size: 16pt; font-weight: bold; text-align: center; }
 
-@section('content')
-{{-- ================= Policy ================= --}}
-<div class="section-title">بيانات الوثيقة</div>
-<table class="grid">
+        .box { border: 0.8pt solid #000; padding: 2mm 3mm; }
+        .legal { font-size: 10.5pt; font-weight: bold; line-height: 1.55; text-align: justify; }
+        .company td { padding: 0.9mm 0; font-size: 9.5pt; }
+        .company td.k { font-weight: bold; width: 46%; }
+
+        .bar { background-color: #c8c8c8; text-align: center; font-weight: bold; font-size: 11pt; padding: 1mm 0; margin: 1.8mm 0 0.6mm 0; }
+
+        .fields { border-collapse: separate; border-spacing: 1.6mm 1mm; }
+        .fields td.k { font-weight: bold; width: 17%; white-space: nowrap; }
+        .fields td.v { border: 0.7pt solid #000; padding: 1.1mm 2.5mm; width: 33%; }
+
+        .premium { border-collapse: separate; border-spacing: 1.2mm 1.2mm; }
+        .premium td { border: 0.7pt solid #000; text-align: center; padding: 1.4mm 1mm; width: 16.66%; }
+        .premium td.h { font-size: 9pt; }
+
+        .subject { font-size: 9.5pt; line-height: 1.6; vertical-align: top; }
+        .stamp { border: 0.8pt solid #000; text-align: center; vertical-align: middle; height: 22mm; }
+        .strong { font-weight: bold; font-size: 10.5pt; }
+
+        .terms-title { font-size: 15pt; font-weight: bold; text-align: center; margin-bottom: 4mm; }
+        .terms { font-size: 10pt; line-height: 1.75; text-align: justify; }
+        .terms ol { margin: 0; padding-right: 6mm; }
+        .terms li { margin-bottom: 1.2mm; }
+        .terms .sub { padding-right: 6mm; margin-top: 0.6mm; }
+    </style>
+</head>
+<body>
+
+{{-- ================= Header: authority logo · title · QR ================= --}}
+<table>
     <tr>
-        <td class="label">نوع التغطية<br><span class="en">Coverage</span></td>
-        <td class="value">{{ $coverage->name }}</td>
-        <td class="label">القسط المدفوع<br><span class="en">Premium Paid</span></td>
-        <td class="value">{{ $money }} {{ $currency_label }}</td>
-    </tr>
-    <tr>
-        <td class="label">تاريخ البداية<br><span class="en">Start Date</span></td>
-        <td class="value">{{ $policy->start_date->format('Y-m-d') }}</td>
-        <td class="label">تاريخ النهاية<br><span class="en">End Date</span></td>
-        <td class="value">{{ $policy->end_date->format('Y-m-d') }}</td>
+        <td style="width: 22%; text-align: right; vertical-align: middle;">
+            @if ($authorityLogo)
+                <img src="{{ $authorityLogo }}" style="height: 17mm;" alt="">
+            @endif
+        </td>
+        <td style="width: 56%; vertical-align: middle;" class="title">{{ $text['title'] }}</td>
+        {{-- Signed verification link: scanning opens the company's page with the live status. --}}
+        <td style="width: 22%; text-align: left; vertical-align: middle;">
+            <barcode code="{{ $verificationUrl }}" type="QR" size="0.85" error="M" disableborder="1" />
+        </td>
     </tr>
 </table>
 
-{{-- ================= Insured person ================= --}}
-<div class="section-title">بيانات المؤمَّن له</div>
-<table class="grid">
+{{-- ================= Company · legal basis ================= --}}
+<table style="margin-top: 2mm;">
     <tr>
-        <td class="label">اسم المالك<br><span class="en">Owner</span></td>
-        <td class="value" colspan="3">{{ $vehicle->owner_name ?? $customer->name }}</td>
+        <td style="width: 49%; vertical-align: top;" class="box">
+            <table class="company">
+                <tr><td class="k">الشركة المصدرة للوثيقة</td><td>{{ $company['legal_name'] }}</td></tr>
+                <tr><td class="k">العنوان</td><td>{{ $company['address'] }}</td></tr>
+                <tr><td class="k">تاريخ التأسيس</td><td><bdo dir="ltr">{{ $company['founded_on'] }}</bdo></td></tr>
+                <tr><td class="k">رأس المال المكتتب به</td><td><bdo dir="ltr">{{ $company['subscribed_capital'] }}</bdo></td></tr>
+                <tr><td class="k">رقم هاتف الشركة</td><td><bdo dir="ltr">{{ $phone($company['phone']) }}</bdo></td></tr>
+            </table>
+        </td>
+        <td style="width: 2%;"></td>
+        <td style="width: 49%; vertical-align: middle;" class="box legal">{{ $text['legal_basis'] }}</td>
+    </tr>
+</table>
+
+{{-- ================= Insured ================= --}}
+<div class="bar">بيانات المؤمن له / المشترك</div>
+<table class="fields">
+    <tr>
+        <td class="k">اسم المؤمن له / المشترك</td>
+        <td class="v">{{ $vehicle->owner_name ?? $customer->name }}</td>
+        <td class="k">الجنسية</td>
+        <td class="v">{{ filled($customer->national_id) ? 'ليبي' : $dash }}</td>
     </tr>
     <tr>
-        <td class="label">العنوان<br><span class="en">Address</span></td>
-        <td class="value" colspan="3">{{ $vehicle->owner_address ?? '—' }}</td>
+        <td class="k">رقم الإثبات الشخصي</td>
+        <td class="v"><bdo dir="ltr">{{ $customer->national_id ?? $dash }}</bdo></td>
+        <td class="k">العنوان</td>
+        <td class="v">{{ $vehicle->owner_address ?? $customer->address ?? $dash }}</td>
     </tr>
     <tr>
-        <td class="label">الرقم الوطني<br><span class="en">National Number</span></td>
-        <td class="value">{{ $customer->national_id }}</td>
-        <td class="label">رقم الهاتف<br><span class="en">Phone</span></td>
-        <td class="value">{{ $customer->phone }}</td>
+        <td class="k">رقم الهاتف</td>
+        <td class="v"><bdo dir="ltr">{{ $customer->phone }}</bdo></td>
+        <td class="k">البريد الإلكتروني</td>
+        <td class="v">{{ $dash }}</td>
+    </tr>
+</table>
+
+{{-- ================= Policy ================= --}}
+<div class="bar">بيانات الوثيقة / العقد</div>
+<table class="fields">
+    <tr>
+        <td class="k">رقم الوثيقة</td>
+        <td class="v"><bdo dir="ltr">{{ $policy->policy_no }}</bdo></td>
+        <td class="k">تاريخ الإصدار</td>
+        <td class="v"><bdo dir="ltr">{{ ($policy->issued_at ?? now())->format('d/m/Y - H:i') }}</bdo></td>
+    </tr>
+    <tr>
+        <td class="k">مركز إصدار الوثيقة</td>
+        <td class="v">{{ $issuingCenter }}</td>
+        <td class="k">إعداد</td>
+        <td class="v">{{ $preparedBy }}</td>
+    </tr>
+    <tr>
+        <td class="k">من ظهر يوم</td>
+        <td class="v"><bdo dir="ltr">{{ $date($policy->start_date) }} - 12:00</bdo> ظ</td>
+        <td class="k">إلى ظهر يوم</td>
+        <td class="v"><bdo dir="ltr">{{ $date($policy->end_date) }} - 12:00</bdo> ظ</td>
     </tr>
 </table>
 
 {{-- ================= Vehicle ================= --}}
-<div class="section-title">بيانات المركبة</div>
-<table class="grid">
+<div class="bar">بيانات المركبة</div>
+<table class="fields">
     <tr>
-        <td class="label">رقم اللوحة<br><span class="en">Plate Number</span></td>
-        <td class="value">{{ $vehicle->plate_no }}</td>
-        <td class="label">رقم الهيكل<br><span class="en">VIN</span></td>
-        <td class="value">{{ $vehicle->vin }}</td>
+        <td class="k">رقم اللوحة</td>
+        <td class="v"><bdo dir="ltr">{{ $vehicle->plate_no }}</bdo></td>
+        <td class="k">عدد الركاب</td>
+        <td class="v">{{ $vehicle->seats ?? $dash }}</td>
     </tr>
     <tr>
-        <td class="label">نوع المركبة<br><span class="en">Make</span></td>
-        <td class="value">{{ $vehicle->make }}</td>
-        <td class="label">الطراز<br><span class="en">Model</span></td>
-        <td class="value">{{ $vehicle->model }}</td>
+        <td class="k">النوع</td>
+        <td class="v">{{ $make }} {{ $vehicle->model }}</td>
+        <td class="k">الحمولة</td>
+        <td class="v">{{ $vehicle->payload_tons ? rtrim(rtrim($vehicle->payload_tons, '0'), '.').' طن' : $dash }}</td>
     </tr>
     <tr>
-        <td class="label">سنة الصنع<br><span class="en">Year</span></td>
-        <td class="value">{{ $vehicle->year }}</td>
-        <td class="label">قوة المحرك<br><span class="en">Engine</span></td>
-        <td class="value">{{ $vehicle->engine_cc }} سي سي</td>
+        <td class="k">سنة الصنع</td>
+        <td class="v">{{ $vehicle->year }}</td>
+        <td class="k">اللون</td>
+        <td class="v">{{ $vehicle->color?->label() ?? $dash }}</td>
     </tr>
     <tr>
-        <td class="label">اللون<br><span class="en">Colour</span></td>
-        <td class="value">{{ $vehicle->color?->label() ?? '—' }}</td>
-        <td class="label">بلد الصنع<br><span class="en">Made in</span></td>
-        <td class="value">{{ $vehicle->country_of_origin?->label() ?? '—' }}</td>
+        <td class="k">نوع الترخيص</td>
+        <td class="v">{{ $vehicle->license_purpose?->label() ?? $dash }}</td>
+        <td class="k">القوة بالحصان</td>
+        <td class="v">{{ $vehicle->horsepower ?? $dash }}</td>
     </tr>
     <tr>
-        <td class="label">الغرض من الترخيص<br><span class="en">Licensed for</span></td>
-        <td class="value">{{ $vehicle->license_purpose?->label() ?? '—' }}</td>
-        <td class="label">عدد الركاب<br><span class="en">Seats</span></td>
-        <td class="value">{{ $vehicle->seats ?? '—' }}</td>
-    </tr>
-    <tr>
-        <td class="label">جهة الترخيص<br><span class="en">Licensing Authority</span></td>
-        <td class="value" colspan="3">{{ $vehicle->licensing_authority?->label() ?? '—' }}</td>
+        <td class="k">جهة الترخيص</td>
+        <td class="v">{{ $vehicle->licensing_authority?->label() ?? $dash }}</td>
+        <td class="k">رقم الهيكل</td>
+        <td class="v"><bdo dir="ltr">{{ $vehicle->vin }}</bdo></td>
     </tr>
 </table>
-@endsection
 
-@section('terms')
-    <li>تسري هذه الوثيقة خلال الفترة المذكورة أعلاه فقط، وتخضع للشروط والأحكام العامة لوثائق تأمين السيارات لدى الشركة.</li>
-    <li>يجب الإبلاغ عن أي حادث خلال المدة المحددة في الشروط العامة عبر تطبيق الشركة أو أحد فروعها.</li>
-    <li>أي كشط أو تعديل في بيانات هذه الوثيقة يلغيها، ويمكن التحقق من صحتها في أي وقت بمسح رمز QR.</li>
-@endsection
+{{-- ================= Premium ================= --}}
+<div class="bar">بيانات احتساب القسط / الإشتراك</div>
+<table class="premium">
+    <tr>
+        <td class="h">صافي القسط/الاشتراك</td>
+        <td class="h">الضريبة</td>
+        <td class="h">رسوم الإشراف</td>
+        <td class="h">الدمغة</td>
+        <td class="h">رسوم الإصدار</td>
+        <td class="h">الإجمالي</td>
+    </tr>
+    <tr>
+        <td><bdo dir="ltr">{{ $money($snapshot['net_premium'] ?? $policy->premium) }}</bdo></td>
+        <td><bdo dir="ltr">{{ $money($fees['tax'] ?? 0) }}</bdo></td>
+        <td><bdo dir="ltr">{{ $money($fees['supervision'] ?? 0) }}</bdo></td>
+        <td><bdo dir="ltr">{{ $money($fees['stamp'] ?? 0) }}</bdo></td>
+        <td><bdo dir="ltr">{{ $money($fees['issuance'] ?? 0) }}</bdo></td>
+        <td><b><bdo dir="ltr">{{ $money($policy->premium) }}</bdo></b></td>
+    </tr>
+</table>
+
+{{-- ================= Legal references · company stamp ================= --}}
+<table style="margin-top: 3mm;">
+    <tr>
+        <td style="width: 62%;" class="subject">
+            خاضعة لأحكام:
+            @foreach ($text['subject_to'] as $reference)
+                <div>- {{ $reference }}</div>
+            @endforeach
+        </td>
+        <td style="width: 3%;"></td>
+        <td style="width: 35%;" class="stamp">
+            @if ($stamp)
+                <img src="{{ $stamp }}" style="height: 16mm;" alt=""><br>
+            @endif
+            ختم وإعتماد الشركة
+        </td>
+    </tr>
+</table>
+
+<div class="strong" style="margin-top: 2mm;">{{ $text['no_alterations'] }}</div>
+<div class="strong">{{ $text['terms_on_back'] }}</div>
+
+{{-- ================= Page 2: general terms ================= --}}
+<pagebreak />
+
+<div class="terms-title">{{ $text['terms_title'] }}</div>
+<div class="terms">
+    <ol>
+        @foreach ($text['terms'] as $term)
+            @if (is_array($term))
+                <li>
+                    {{ $term['text'] }}
+                    @foreach ($term['items'] as $index => $item)
+                        <div class="sub">{{ ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز'][$index] }}. {{ $item }}</div>
+                    @endforeach
+                </li>
+            @else
+                <li>{{ $term }}</li>
+            @endif
+        @endforeach
+    </ol>
+</div>
+
+</body>
+</html>

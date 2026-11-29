@@ -20,6 +20,10 @@ return [
         'address' => env('COMPANY_ADDRESS', 'بنغازي - ليبيا'),
         'phone' => env('COMPANY_PHONE', '0925441206'),
         'website' => env('COMPANY_WEBSITE', 'https://akobrah.ly'),
+        // Printed in the company box of the regulator's compulsory motor policy.
+        'legal_name' => env('COMPANY_LEGAL_NAME', 'شركة العربية الكبرى'),
+        'founded_on' => env('COMPANY_FOUNDED_ON', '27/10/2015'),
+        'subscribed_capital' => env('COMPANY_SUBSCRIBED_CAPITAL', '30,000,000.00'),
         // Shown in the app under "Branches & agents". Add agents here as they are appointed.
         'branches' => [
             [
@@ -40,6 +44,11 @@ return [
         'verification_url' => env('POLICY_VERIFICATION_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/verify'),
     ],
 
+    // Insurance Supervisory Authority (هيئة الإشراف على التأمين): its logo heads the compulsory motor policy.
+    'authority' => [
+        'logo_path' => env('AUTHORITY_LOGO_PATH', resource_path('pdf/authority-logo.png')),
+    ],
+
     // Signs the QR codes printed on policies. Keep it stable: changing it invalidates every printed QR.
     // Falls back to APP_KEY when empty.
     'verification_secret' => env('POLICY_VERIFICATION_SECRET'),
@@ -51,6 +60,9 @@ return [
         'max_start_days_ahead' => (int) env('POLICY_MAX_START_DAYS_AHEAD', 60),
         'pdf_disk' => env('POLICY_PDF_DISK', 'local'),
         'pdf_directory' => 'policies',
+        // "مركز إصدار الوثيقة" and "إعداد" on the regulator's form, for policies issued in the app.
+        'issuing_center' => env('POLICY_ISSUING_CENTER', 'التطبيق الإلكتروني'),
+        'prepared_by' => env('POLICY_PREPARED_BY', 'إصدار إلكتروني'),
 
         // Charges added to the net premium of a compulsory motor policy, each printed on the policy as
         // the regulator's form requires (labels in lang/{locale}/fees.php). "fixed" is an amount in LYD,

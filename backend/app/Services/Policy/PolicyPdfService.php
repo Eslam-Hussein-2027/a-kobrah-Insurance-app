@@ -17,9 +17,34 @@ class PolicyPdfService
 
     public function render(Policy $policy): string
     {
+        $pdf = LaravelMpdf::loadView($this->view($policy), $this->viewData($policy), [], [
+            'title' => $policy->policy_no,
+            'subject' => $policy->isTravel() ? __('pdf.travel_title') : __('pdf.title'),
+        ]);
+
+        return $pdf->output();
+    }
+
+    /** The document's HTML before it becomes a PDF (used by tests to check its content). */
+    public function html(Policy $policy): string
+    {
+        return view($this->view($policy), $this->viewData($policy))->render();
+    }
+
+    /** Compulsory motor policies follow the Insurance Supervisory Authority's format (pdf.policy). */
+    private function view(Policy $policy): string
+    {
+        return $policy->isTravel() ? 'pdf.travel-policy' : 'pdf.policy';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function viewData(Policy $policy): array
+    {
         $policy->loadMissing(['user', 'vehicle', 'coverageType', 'travellers']);
 
-        $pdf = LaravelMpdf::loadView($policy->isTravel() ? 'pdf.travel-policy' : 'pdf.policy', [
+        return [
             'policy' => $policy,
             'vehicle' => $policy->vehicle,
             'travellers' => $policy->travellers,
@@ -29,13 +54,11 @@ class PolicyPdfService
             'currency_label' => config('insurance.currency_label'),
             'logo' => $this->existingPath(config('insurance.company.logo_path')),
             'stamp' => $this->existingPath(config('insurance.company.stamp_path')),
+            'authorityLogo' => $this->existingPath(config('insurance.authority.logo_path')),
+            'issuingCenter' => config('insurance.policy.issuing_center'),
+            'preparedBy' => config('insurance.policy.prepared_by'),
             'verificationUrl' => $this->verifier->url($policy),
-        ], [], [
-            'title' => $policy->policy_no,
-            'subject' => $policy->isTravel() ? __('pdf.travel_title') : __('pdf.title'),
-        ]);
-
-        return $pdf->output();
+        ];
     }
 
     /**

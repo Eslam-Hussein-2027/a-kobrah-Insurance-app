@@ -27,11 +27,12 @@ class MotorReviewScreen extends ConsumerStatefulWidget {
 class _MotorReviewScreenState extends ConsumerState<MotorReviewScreen> {
   bool _issuing = false;
 
-  /// Annual policy, same rule as the API: start + 12 months (no overflow past month end) - 1 day.
+  /// Annual policy, same rule as the API: noon of the start date to noon of the same date next year
+  /// (no overflow past the month end).
   DateTime get _endDate {
     final start = widget.startDate;
     final day = start.day.clamp(1, DateUtils.getDaysInMonth(start.year + 1, start.month));
-    return DateTime(start.year + 1, start.month, day).subtract(const Duration(days: 1));
+    return DateTime(start.year + 1, start.month, day);
   }
 
   Future<void> _issue(int coverageTypeId) async {

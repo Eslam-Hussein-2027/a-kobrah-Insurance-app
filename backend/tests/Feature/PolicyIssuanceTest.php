@@ -57,7 +57,7 @@ class PolicyIssuanceTest extends TestCase
             ->assertJsonPath('data.status.label', 'بانتظار الدفع')
             ->assertJsonPath('data.premium', '7865.00')
             ->assertJsonPath('data.start_date', '2026-06-10')
-            ->assertJsonPath('data.end_date', '2027-06-09')
+            ->assertJsonPath('data.end_date', '2027-06-10') // noon to noon, a full year
             ->assertJsonPath('data.can_download_pdf', false)
             ->assertJsonMissingPath('data.pdf_url');
 
@@ -112,6 +112,18 @@ class PolicyIssuanceTest extends TestCase
         $this->createPolicy(['start_date' => '2026-07-15'])
             ->assertUnprocessable()
             ->assertJsonPath('message', 'توجد وثيقة سارية أو بانتظار الدفع لهذه المركبة في نفس الفترة.');
+    }
+
+    public function test_a_renewal_can_start_the_day_the_previous_policy_ends(): void
+    {
+        $this->createPolicy(['start_date' => '2026-06-10'])->assertCreated()->assertJsonPath('data.end_date', '2027-06-10');
+
+        $this->travelTo(CarbonImmutable::parse('2027-05-20 10:00:00'));
+
+        $this->createPolicy(['start_date' => '2027-06-09'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'توجد وثيقة سارية أو بانتظار الدفع لهذه المركبة في نفس الفترة.');
+        $this->createPolicy(['start_date' => '2027-06-10'])->assertCreated();
     }
 
     public function test_cancelled_policy_frees_the_period(): void
@@ -175,7 +187,7 @@ class PolicyIssuanceTest extends TestCase
             ->postJson("/api/v1/admin/policies/{$policyId}/confirm-office-payment")
             ->assertOk()
             ->assertJsonPath('data.start_date', '2026-06-05')
-            ->assertJsonPath('data.end_date', '2027-06-04');
+            ->assertJsonPath('data.end_date', '2027-06-05');
     }
 
     public function test_payment_cannot_be_confirmed_twice(): void

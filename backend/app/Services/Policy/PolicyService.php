@@ -193,17 +193,22 @@ class PolicyService
             : $this->motorEndDate($start);
     }
 
+    /**
+     * Compulsory motor cover runs from noon of the start date to noon of the same date a year later
+     * (as printed on the regulator's policy: من ظهر يوم … إلى ظهر يوم …).
+     */
     private function motorEndDate(CarbonImmutable $start): CarbonImmutable
     {
-        return $start->addMonthsNoOverflow((int) config('insurance.policy.duration_months'))->subDay();
+        return $start->addMonthsNoOverflow((int) config('insurance.policy.duration_months'));
     }
 
+    /** Noon-to-noon periods: a renewal may start on the day the previous policy ends. */
     private function hasOverlappingPolicy(Vehicle $vehicle, CarbonImmutable $start, CarbonImmutable $end): bool
     {
         return $vehicle->policies()
             ->whereIn('status', PolicyStatus::blocking())
-            ->whereDate('start_date', '<=', $end)
-            ->whereDate('end_date', '>=', $start)
+            ->whereDate('start_date', '<', $end)
+            ->whereDate('end_date', '>', $start)
             ->exists();
     }
 }

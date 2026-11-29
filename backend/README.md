@@ -125,7 +125,7 @@ Base URL: `/api/v1`. Send `Authorization: Bearer <token>` for protected routes a
 | POST | `/policies` | owner | Create `PENDING_PAYMENT` policy (`start_date` optional, ≤ 60 days ahead) |
 | GET | `/policies/{id}` | owner/admin | Show |
 | POST | `/policies/{id}/cancel` | owner | Cancel while `PENDING_PAYMENT` |
-| GET | `/policies/{id}/pdf` | owner, `ACTIVE` only | A4 printable PDF |
+| GET | `/policies/{id}/pdf` | owner, `ACTIVE` only | The authority's two-page policy form (PDF) |
 | POST | `/policies/{id}/pay-online` | owner | Start online payment → `checkout_url` |
 | GET | `/payments/{id}` | owner/admin | Payment status (re-checked with the provider while pending) |
 | POST | `/payments/webhook/{gateway}` | provider | Server-to-server notification (status is always re-fetched) |
@@ -223,6 +223,25 @@ server   → fetchStatus() from the provider → PAID → policy ACTIVE → PDF 
   If the customer still pays on the provider page, the money is recorded and flagged `requires_refund` instead of being lost.
 - **`simulator`** is a built-in fake provider: a signed Arabic page with "دفع ناجح" / "رفض الدفع" buttons, used for development and demos.
   It is disabled when `APP_ENV=production` (`PAYMENT_SIMULATOR_ENABLED`).
+
+### Compulsory motor policy document
+
+`resources/views/pdf/policy.blade.php` reproduces the Insurance Supervisory Authority's form (هيئة الإشراف
+على التأمين), two A4 pages:
+
+1. Authority logo, title and QR code; company box (legal name, address, founding date, subscribed capital,
+   phone: `COMPANY_*`) and the legal basis (Law 28/1971); insured, policy and vehicle sections; the
+   premium table (net premium, tax, supervision fee, stamp duty, issuance fee, total); legal references,
+   company stamp box.
+2. The general terms (`lang/ar/pdf.php` → `motor.terms`).
+
+Cover runs from noon of the start date to noon of the same date a year later; a renewal may start the
+day the previous policy ends. Fees come from `config/insurance.php` → `policy.fees` (fixed LYD or a
+percentage of the net premium) and are stored in each policy's price snapshot.
+
+Still to replace with official material: the authority logo (`resources/pdf/authority-logo.png` is cut
+from a scan) and the general terms (transcribed from a printed copy whose lines ran off the page; four
+words completed by context, listed in `lang/ar/pdf.php`).
 
 ### SMS codes — Resala (resala.ly)
 
