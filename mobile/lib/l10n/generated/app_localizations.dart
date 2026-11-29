@@ -98,6 +98,12 @@ abstract class AppLocalizations {
   /// **'العربية الكبرى للتأمين'**
   String get appTitle;
 
+  /// No description provided for @appName.
+  ///
+  /// In ar, this message translates to:
+  /// **'العربية للتأمين'**
+  String get appName;
+
   /// No description provided for @phoneLabel.
   ///
   /// In ar, this message translates to:

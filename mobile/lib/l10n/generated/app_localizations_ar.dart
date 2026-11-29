@@ -13,6 +13,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appTitle => 'العربية الكبرى للتأمين';
 
   @override
+  String get appName => 'العربية للتأمين';
+
+  @override
   String get phoneLabel => 'رقم الهاتف';
 
   @override

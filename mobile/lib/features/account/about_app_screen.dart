@@ -28,7 +28,7 @@ class AboutAppScreen extends StatelessWidget {
           const Center(child: AppLogo(height: 130, full: true)),
           const SizedBox(height: 14),
           Text(
-            l10n.appTitle,
+            l10n.appName,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),

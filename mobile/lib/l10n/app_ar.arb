@@ -1,6 +1,7 @@
 {
   "@@locale": "ar",
   "appTitle": "العربية الكبرى للتأمين",
+  "appName": "العربية للتأمين",
   "phoneLabel": "رقم الهاتف",
   "sendCode": "إرسال رمز التحقق",
   "verifyPolicyLink": "التحقق من وثيقة تأمين",

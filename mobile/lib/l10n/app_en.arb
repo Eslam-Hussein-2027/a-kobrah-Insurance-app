@@ -1,6 +1,7 @@
 {
   "@@locale": "en",
   "appTitle": "Alarabia Kobrah Insurance",
+  "appName": "Alarabia Insurance",
   "phoneLabel": "Phone number",
   "sendCode": "Send verification code",
   "verifyPolicyLink": "Verify an insurance policy",

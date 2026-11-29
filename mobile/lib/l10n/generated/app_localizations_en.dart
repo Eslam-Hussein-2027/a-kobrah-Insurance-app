@@ -13,6 +13,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Alarabia Kobrah Insurance';
 
   @override
+  String get appName => 'Alarabia Insurance';
+
+  @override
   String get phoneLabel => 'Phone number';
 
   @override
