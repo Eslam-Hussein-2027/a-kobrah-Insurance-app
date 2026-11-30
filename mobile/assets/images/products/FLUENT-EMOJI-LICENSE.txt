@@ -1,4 +1,5 @@
-assets/images/products/motor.png: "Automobile" from Fluent Emoji (https://github.com/microsoft/fluentui-emoji).
+assets/images/products/motor.png: "Automobile" and marine_cargo.png: "Ship",
+from Fluent Emoji (https://github.com/microsoft/fluentui-emoji).
 
 MIT License
 

@@ -378,8 +378,10 @@ class _ProductTile extends StatelessWidget {
                 color: AppColors.navyTint,
                 child: image != null
                     ? Center(
+                        // Same box for every picture, so wide (car) and tall (ship) art look the same size.
                         child: FractionallySizedBox(
                           widthFactor: 0.72,
+                          heightFactor: 0.62,
                           child: Image.asset(image, fit: BoxFit.contain, semanticLabel: product.name),
                         ),
                       )

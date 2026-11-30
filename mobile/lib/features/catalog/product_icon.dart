@@ -16,5 +16,6 @@ IconData productIcon(String key) => switch (key) {
 /// assets/images/products/ and a line here to give another product one.
 String? productImage(String code) => switch (code) {
   'motor' => 'assets/images/products/motor.png',
+  'marine_cargo' => 'assets/images/products/marine_cargo.png',
   _ => null,
 };
