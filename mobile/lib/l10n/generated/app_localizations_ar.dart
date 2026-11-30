@@ -315,12 +315,6 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get instantIssue => 'إصدار فوري';
-
-  @override
-  String get onRequest => 'بطلب عرض سعر';
-
-  @override
   String get calculatePrice => 'احسب السعر';
 
   @override

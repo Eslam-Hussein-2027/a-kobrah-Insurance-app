@@ -8,12 +8,12 @@ import '../../shared/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../catalog/catalog_models.dart';
 import '../catalog/catalog_repository.dart';
-import '../catalog/product_icon.dart';
 import '../policies/models.dart';
 import '../policies/policies_repository.dart';
 import '../policies/policy_tile.dart';
 import '../vehicles/vehicles_repository.dart';
 import 'home_screen.dart';
+import 'product_grid.dart';
 
 /// Home: the customer's current policy, a reminder for uninsured vehicles, and every product.
 class DashboardTab extends ConsumerWidget {
@@ -97,26 +97,7 @@ class DashboardTab extends ConsumerWidget {
             AsyncView(
               value: ref.watch(productsProvider),
               onRetry: () => ref.invalidate(productsProvider),
-              builder: (products) => LayoutBuilder(
-                builder: (context, constraints) {
-                  const spacing = 10.0;
-                  final tileWidth = (constraints.maxWidth - spacing) / 2;
-                  // Square picture + two lines of text (grows with the phone's font size).
-                  final textHeight = MediaQuery.textScalerOf(context).scale(56) + 20;
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: products.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: spacing,
-                      crossAxisSpacing: spacing,
-                      mainAxisExtent: tileWidth + textHeight,
-                    ),
-                    itemBuilder: (_, index) => _ProductTile(product: products[index]),
-                  );
-                },
-              ),
+              builder: (products) => ProductGrid(products: products),
             ),
             const SizedBox(height: 14),
             const _QuickTools(),
@@ -343,75 +324,6 @@ class _NoPolicyCard extends StatelessWidget {
               style: IconButton.styleFrom(backgroundColor: AppColors.navy),
               onPressed: onTap,
               icon: const Icon(Icons.arrow_forward),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ProductTile extends StatelessWidget {
-  const _ProductTile({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final image = productImage(product.code);
-    return Material(
-      color: Colors.white,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        onTap: () => context.push('/products/${product.code}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: ColoredBox(
-                color: AppColors.navyTint,
-                child: image != null
-                    ? Center(
-                        // Same box for every picture, so wide (car) and tall (ship) art look the same size.
-                        child: FractionallySizedBox(
-                          widthFactor: 0.72,
-                          heightFactor: 0.62,
-                          child: Image.asset(image, fit: BoxFit.contain, semanticLabel: product.name),
-                        ),
-                      )
-                    : Icon(productIcon(product.icon), color: AppColors.navy, size: 52),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      product.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3),
-                    ),
-                    Text(
-                      product.isInstant ? l10n.instantIssue : l10n.onRequest,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: product.isInstant ? AppColors.success : AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
         ),

@@ -320,12 +320,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get instantIssue => 'Instant issue';
-
-  @override
-  String get onRequest => 'On request';
-
-  @override
   String get calculatePrice => 'Calculate price';
 
   @override

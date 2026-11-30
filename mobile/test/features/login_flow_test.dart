@@ -211,9 +211,9 @@ void main() {
     expect(find.text('لا توجد وثيقة سارية'), findsOneWidget);
     expect(find.text('مركبة بدون تأمين'), findsOneWidget);
     expect(find.text('Toyota Corolla 2019 · 5-123456'), findsOneWidget);
+    // Product cards: picture and name only.
     expect(find.text('التأمين الإجباري'), findsOneWidget);
-    expect(find.text('إصدار فوري'), findsOneWidget);
-    expect(find.text('بطلب عرض سعر'), findsOneWidget);
+    expect(find.text('التأمين البحري'), findsOneWidget);
   });
 
   testWidgets('bottom bar has four tabs and opens "My account"', (tester) async {

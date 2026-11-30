@@ -98,8 +98,6 @@
   "contactUs": "Contact us",
   "insuranceProducts": "Insurance products",
   "myPoliciesCount": "{count, plural, =0{My policies} other{My policies ({count})}}",
-  "instantIssue": "Instant issue",
-  "onRequest": "On request",
   "calculatePrice": "Calculate price",
   "verifyPolicyShort": "Verify a policy",
   "branches": "Branches",

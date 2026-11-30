@@ -126,8 +126,6 @@
       }
     }
   },
-  "instantIssue": "إصدار فوري",
-  "onRequest": "بطلب عرض سعر",
   "calculatePrice": "احسب السعر",
   "verifyPolicyShort": "تحقق من وثيقة",
   "branches": "فروعنا",

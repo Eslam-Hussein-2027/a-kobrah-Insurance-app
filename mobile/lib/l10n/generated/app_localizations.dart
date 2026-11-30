@@ -680,18 +680,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{وثائقي} other{وثائقي ({count})}}'**
   String myPoliciesCount(int count);
 
-  /// No description provided for @instantIssue.
-  ///
-  /// In ar, this message translates to:
-  /// **'إصدار فوري'**
-  String get instantIssue;
-
-  /// No description provided for @onRequest.
-  ///
-  /// In ar, this message translates to:
-  /// **'بطلب عرض سعر'**
-  String get onRequest;
-
   /// No description provided for @calculatePrice.
   ///
   /// In ar, this message translates to:
