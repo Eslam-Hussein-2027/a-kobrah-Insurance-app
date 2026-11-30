@@ -25,14 +25,18 @@ class MotorIssueScreen extends ConsumerStatefulWidget {
 
 class _MotorIssueScreenState extends ConsumerState<MotorIssueScreen> {
   late int? _vehicleId = widget.vehicleId;
-  DateTime _startDate = DateUtils.dateOnly(DateTime.now());
+
+  /// Cover starts tomorrow at the earliest (general conditions of the unified compulsory policy).
+  static DateTime get _earliestStart => DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
+
+  DateTime _startDate = _earliestStart;
 
   Future<void> _pickStartDate() async {
     final today = DateUtils.dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
       initialDate: _startDate,
-      firstDate: today,
+      firstDate: _earliestStart,
       lastDate: today.add(const Duration(days: AppConfig.maxPolicyStartDaysAhead)),
     );
     if (picked != null) setState(() => _startDate = picked);

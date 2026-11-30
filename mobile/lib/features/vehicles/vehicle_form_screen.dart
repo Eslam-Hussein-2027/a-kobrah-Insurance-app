@@ -9,6 +9,7 @@ import '../../core/text_input.dart';
 import '../../core/theme.dart';
 import '../../shared/widgets.dart';
 import '../auth/auth_controller.dart';
+import 'regulator_class_fields.dart';
 import 'vehicle.dart';
 import 'vehicles_repository.dart';
 
@@ -39,6 +40,9 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     'plate_no',
     'vin',
     'licensing_authority',
+    'regulator_type_id',
+    'regulator_spec_id',
+    'regulator_detail_id',
   ];
 
   final _formKey = GlobalKey<FormState>();
@@ -63,6 +67,11 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
   late String? _purpose = _vehicle?.licensePurpose?.value;
   late String? _authority = _vehicle?.licensingAuthority?.value;
 
+  // The Insurance Supervisory Authority's class (when the link is on).
+  late String? _regType = _vehicle?.regulatorClass?.type.value;
+  late String? _regSpec = _vehicle?.regulatorClass?.spec.value;
+  late String? _regDetail = _vehicle?.regulatorClass?.detail?.value;
+
   bool _saving = false;
   Map<String, String?> _errors = const {};
 
@@ -82,6 +91,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final l10n = context.l10n;
+    final regulator = ref.read(vehicleOptionsProvider).asData?.value.regulator;
     final input = VehicleInput(
       ownerName: _ownerName.text.trim(),
       ownerAddress: _ownerAddress.text.trim(),
@@ -96,8 +106,11 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
       countryOfOrigin: _country!,
       licensePurpose: _purpose!,
       seats: _number(_seats),
-      payloadTons: _payload.text.trim().isEmpty ? null : toWesternDigits(_payload.text.trim()),
+      payloadTons: _payload.text.trim().isEmpty ? null : toWesternDigits(_payload.text.trim()).replaceAll('٫', '.'),
       licensingAuthority: _authority!,
+      regulatorTypeId: regulator == null ? null : _regType,
+      regulatorSpecId: regulator == null ? null : _regSpec,
+      regulatorDetailId: regulator == null ? null : _regDetail,
     );
 
     setState(() {
@@ -129,6 +142,16 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
 
   String? _requiredChoice(String? value) => value == null ? context.l10n.requiredField : null;
 
+  /// Goods vehicles (authority type 7, 0 for a head tractor) and trailers (type 9) declare their load.
+  bool _needsTonnage(VehicleOptions options) => options.regulator?.type(_regType)?.needsTonnage ?? false;
+
+  String? _payloadError(VehicleOptions options, String? value) {
+    if (!_needsTonnage(options)) return null;
+    final tons = double.tryParse(toWesternDigits(value?.trim() ?? '').replaceAll('٫', '.'));
+    final trailer = options.regulator?.type(_regType)?.number == 9;
+    return tons == null || (trailer && tons <= 0) ? context.l10n.payloadRequired : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -140,7 +163,8 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
         button: PrimaryButton(
           label: _editing ? l10n.save : l10n.addVehicle,
           loading: _saving,
-          onPressed: options.hasValue ? _save : null,
+          // With the authority linked but unreachable, the class cannot be chosen: nothing to save yet.
+          onPressed: options.hasValue && (options.value!.regulator?.available ?? true) ? _save : null,
         ),
       ),
       body: AsyncView(
@@ -178,6 +202,25 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                   ),
                 ],
               ),
+              if (options.regulator case final regulator?) ...[
+                SectionTitle(l10n.regulatorClassTitle),
+                _Section(
+                  children: [
+                    RegulatorClassFields(
+                      options: regulator,
+                      typeId: _regType,
+                      specId: _regSpec,
+                      detailId: _regDetail,
+                      errors: _errors,
+                      onChanged: (type, spec, detail) => setState(() {
+                        _regType = type;
+                        _regSpec = spec;
+                        _regDetail = detail;
+                      }),
+                    ),
+                  ],
+                ),
+              ],
               SectionTitle(l10n.vehicleDetails),
               _Section(
                 children: [
@@ -301,14 +344,16 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                     ),
                   ),
                   LabeledField(
+                    required: _needsTonnage(options),
                     label: l10n.payloadTons,
                     child: TextFormField(
                       controller: _payload,
+                      validator: (value) => _payloadError(options, value),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       textDirection: TextDirection.ltr,
                       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.٫]'))],
                       decoration: InputDecoration(
-                        hintText: l10n.payloadHint,
+                        hintText: _needsTonnage(options) ? l10n.payloadExampleHint : l10n.payloadHint,
                         suffixText: l10n.tonsUnit,
                         errorText: _errors['payload_tons'],
                       ),

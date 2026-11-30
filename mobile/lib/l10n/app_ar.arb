@@ -494,5 +494,18 @@
   "horsepowerHint": "كما في رخصة السير، مثال: 16",
   "payloadTons": "الحمولة (لمركبات النقل)",
   "payloadHint": "اتركها فارغة إن لم تكن مركبة نقل",
-  "tonsUnit": "طن"
+  "tonsUnit": "طن",
+  "beingIssued": "قيد الإصدار",
+  "beingIssuedBody": "تم الدفع، والوثيقة قيد الإصدار من هيئة الإشراف على التأمين. ستصبح سارية خلال دقائق؛ اسحب الشاشة للأسفل للتحديث.",
+  "companyReference": "الرقم المرجعي لدى الشركة",
+  "regulatorClassTitle": "تصنيف المركبة لدى هيئة الإشراف على التأمين",
+  "regulatorType": "نوع المركبة",
+  "regulatorTypeHint": "انقر لاختيار نوع المركبة",
+  "regulatorSpec": "فئة المركبة",
+  "regulatorDetail": "تفصيل الفئة",
+  "regulatorUnavailableTitle": "تعذّر تحميل تصنيفات الهيئة",
+  "regulatorUnavailableBody": "منظومة هيئة الإشراف على التأمين لا ترد الآن. حاول مرة أخرى بعد قليل.",
+  "payloadRequired": "أدخل الحمولة بالطن لهذا النوع من المركبات",
+  "officialTariffNote": "السعر حسب تعرفة هيئة الإشراف على التأمين، وهو نفس المبلغ عند الإصدار.",
+  "payloadExampleHint": "مثال: 3.5"
 }

@@ -1012,4 +1012,44 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tonsUnit => 'طن';
+
+  @override
+  String get beingIssued => 'قيد الإصدار';
+
+  @override
+  String get beingIssuedBody =>
+      'تم الدفع، والوثيقة قيد الإصدار من هيئة الإشراف على التأمين. ستصبح سارية خلال دقائق؛ اسحب الشاشة للأسفل للتحديث.';
+
+  @override
+  String get companyReference => 'الرقم المرجعي لدى الشركة';
+
+  @override
+  String get regulatorClassTitle => 'تصنيف المركبة لدى هيئة الإشراف على التأمين';
+
+  @override
+  String get regulatorType => 'نوع المركبة';
+
+  @override
+  String get regulatorTypeHint => 'انقر لاختيار نوع المركبة';
+
+  @override
+  String get regulatorSpec => 'فئة المركبة';
+
+  @override
+  String get regulatorDetail => 'تفصيل الفئة';
+
+  @override
+  String get regulatorUnavailableTitle => 'تعذّر تحميل تصنيفات الهيئة';
+
+  @override
+  String get regulatorUnavailableBody => 'منظومة هيئة الإشراف على التأمين لا ترد الآن. حاول مرة أخرى بعد قليل.';
+
+  @override
+  String get payloadRequired => 'أدخل الحمولة بالطن لهذا النوع من المركبات';
+
+  @override
+  String get officialTariffNote => 'السعر حسب تعرفة هيئة الإشراف على التأمين، وهو نفس المبلغ عند الإصدار.';
+
+  @override
+  String get payloadExampleHint => 'مثال: 3.5';
 }

@@ -20,6 +20,7 @@ class PolicyTile extends StatelessWidget {
     final dates = switch (policy.status) {
       PolicyStatus.expired => l10n.endedOn(formatDate(context, policy.endDate)),
       PolicyStatus.pendingPayment => l10n.awaitingPayment,
+      PolicyStatus.issuing => l10n.beingIssued,
       _ => l10n.validUntil(formatDate(context, policy.endDate)),
     };
 

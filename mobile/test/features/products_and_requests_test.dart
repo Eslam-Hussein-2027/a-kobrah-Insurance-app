@@ -146,6 +146,9 @@ void main() {
     expect(formatDateIn('ar', '2027-11-14'), '14 نوفمبر 2027');
     expect(formatDateIn('en', '2027-11-14'), '14 November 2027');
     expect(groupedAmount('1452'), '1,452.00');
+    // The authority's totals are exact to the dirham.
+    expect(groupedAmount('98.685'), '98.685');
+    expect(groupedAmount('1452.5'), '1,452.50');
     expect(maskDocumentNumber('LY7654321'), '•••• 4321');
     expect(daysUntil('2027-11-14', today: DateTime(2026, 11, 23)), 356);
   });

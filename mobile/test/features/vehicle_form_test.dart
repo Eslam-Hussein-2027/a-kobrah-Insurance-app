@@ -13,12 +13,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 class FakeVehiclesRepository extends VehiclesRepository {
-  FakeVehiclesRepository() : super(ApiClient(Dio()));
+  FakeVehiclesRepository({this.regulator}) : super(ApiClient(Dio()));
+
+  /// The Insurance Supervisory Authority's types (null: link off).
+  final RegulatorOptions? regulator;
 
   final List<VehicleInput> created = [];
+  final List<String> classesAsked = [];
 
   @override
-  Future<VehicleOptions> options() async => const VehicleOptions(
+  Future<RegulatorClasses> regulatorClasses(String typeId) async {
+    classesAsked.add(typeId);
+    return typeId == 'T-TRUCK'
+        ? const RegulatorClasses(
+            specs: [(value: 'S-T', label: 'شاحنة نقل بضائع')],
+            details: [(value: 'D-1', label: 'حتى 5 طن')],
+          )
+        : const RegulatorClasses(specs: [(value: 'S-5', label: 'حتى 5 ركاب')], details: []);
+  }
+
+  @override
+  Future<VehicleOptions> options() async => VehicleOptions(
     makes: [(value: 'Toyota', label: 'تويوتا'), (value: 'Kia', label: 'كيا')],
     colors: [(value: 'white', label: 'أبيض'), (value: 'black', label: 'أسود')],
     countries: [(value: 'japan', label: 'اليابان'), (value: 'south_korea', label: 'كوريا الجنوبية')],
@@ -28,6 +43,7 @@ class FakeVehiclesRepository extends VehiclesRepository {
     maxYear: 2027,
     minSeats: 1,
     maxSeats: 60,
+    regulator: regulator,
   );
 
   @override
@@ -49,8 +65,8 @@ class FakeVehiclesRepository extends VehiclesRepository {
   }
 }
 
-Future<FakeVehiclesRepository> _pump(WidgetTester tester) async {
-  final repository = FakeVehiclesRepository();
+Future<FakeVehiclesRepository> _pump(WidgetTester tester, {RegulatorOptions? regulator}) async {
+  final repository = FakeVehiclesRepository(regulator: regulator);
   // Tall enough for the whole form, so every field is built without scrolling.
   await tester.binding.setSurfaceSize(const Size(420, 2600));
   final router = GoRouter(
@@ -177,5 +193,86 @@ void main() {
       'licensing_authority': 'benghazi',
     });
     expect(find.text('open'), findsOneWidget); // back on the previous screen
+  });
+
+  testWidgets('with the authority linked, the class is chosen and goods vehicles declare their load', (tester) async {
+    final repository = await _pump(
+      tester,
+      regulator: const RegulatorOptions(
+        available: true,
+        types: [
+          (value: 'T-PRIVATE', label: 'سيارات خاصة', number: 1, needsTonnage: false),
+          (value: 'T-TRUCK', label: 'نقل البضائع', number: 7, needsTonnage: true),
+        ],
+      ),
+    );
+
+    expect(find.text('تصنيف المركبة لدى هيئة الإشراف على التأمين'), findsOneWidget);
+    expect(find.byKey(const ValueKey('regulator_spec_id')), findsNothing); // after the type
+
+    await _type(tester, 'اسم مالك السيارة', 'أحمد الشريف');
+    await _type(tester, 'عنوان مالك السيارة', 'بنغازي');
+    await _choose(tester, 'regulator_type_id', 'سيارات خاصة');
+    expect(find.byKey(const ValueKey('regulator_detail_id')), findsNothing); // this type has none
+    await _choose(tester, 'regulator_spec_id', 'حتى 5 ركاب');
+
+    // Another type clears the category and asks for the load.
+    await _choose(tester, 'regulator_type_id', 'نقل البضائع');
+    expect(repository.classesAsked, ['T-PRIVATE', 'T-TRUCK']);
+    expect(find.text('حتى 5 ركاب'), findsNothing);
+    await _choose(tester, 'regulator_spec_id', 'شاحنة نقل بضائع');
+    await _choose(tester, 'regulator_detail_id', 'حتى 5 طن');
+
+    await _choose(tester, 'make', 'تويوتا');
+    await _type(tester, 'Corolla', 'Dyna');
+    await _choose(tester, 'color', 'أبيض');
+    await _type(tester, '1600', '4000');
+    await _type(tester, 'كما في رخصة السير، مثال: 16', '20');
+    await _choose(tester, 'country_of_origin', 'اليابان');
+    await _choose(tester, 'year', '2019');
+    await _choose(tester, 'license_purpose', 'خاصة');
+    await _type(tester, '5', '3');
+    await _type(tester, 'مثال: 5-123456', '5-123456');
+    await _type(tester, '17 حرفًا ورقمًا', 'JTDBR32E720123456');
+    await _choose(tester, 'licensing_authority', 'مرور بنغازي');
+
+    await tester.tap(find.byType(PrimaryButton));
+    await tester.pumpAndSettle();
+    expect(find.text('أدخل الحمولة بالطن لهذا النوع من المركبات'), findsOneWidget);
+    expect(repository.created, isEmpty);
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'مثال: 3.5'), '٣٫٥');
+    await tester.tap(find.byType(PrimaryButton));
+    await tester.pumpAndSettle();
+
+    final sent = repository.created.single.toJson();
+    expect(sent['regulator_type_id'], 'T-TRUCK');
+    expect(sent['regulator_spec_id'], 'S-T');
+    expect(sent['regulator_detail_id'], 'D-1');
+    expect(sent['payload_tons'], '3.5');
+  });
+
+  testWidgets('without the link nothing about the authority is sent', (tester) async {
+    await _pump(tester);
+    expect(find.byKey(const ValueKey('regulator_type_id')), findsNothing);
+    expect(
+      const VehicleInput(
+        ownerName: 'a',
+        ownerAddress: 'b',
+        plateNo: '1',
+        vin: 'v',
+        make: 'm',
+        model: 'n',
+        year: 2020,
+        engineCc: 1600,
+        horsepower: 10,
+        color: 'white',
+        countryOfOrigin: 'japan',
+        licensePurpose: 'private',
+        seats: 5,
+        licensingAuthority: 'benghazi',
+      ).toJson().containsKey('regulator_type_id'),
+      isFalse,
+    );
   });
 }

@@ -302,5 +302,18 @@
   "horsepowerHint": "As on the registration, e.g. 16",
   "payloadTons": "Payload (goods vehicles)",
   "payloadHint": "Leave empty if not a goods vehicle",
-  "tonsUnit": "t"
+  "tonsUnit": "t",
+  "beingIssued": "Being issued",
+  "beingIssuedBody": "Payment received; the Insurance Supervisory Authority is issuing the policy. It will be active within minutes — pull down to refresh.",
+  "companyReference": "Company reference",
+  "regulatorClassTitle": "Vehicle class at the Insurance Supervisory Authority",
+  "regulatorType": "Vehicle type",
+  "regulatorTypeHint": "Tap to choose the vehicle type",
+  "regulatorSpec": "Vehicle category",
+  "regulatorDetail": "Category detail",
+  "regulatorUnavailableTitle": "Couldn't load the authority's classes",
+  "regulatorUnavailableBody": "The Insurance Supervisory Authority's system is not answering. Try again shortly.",
+  "payloadRequired": "Enter the load in tons for this kind of vehicle",
+  "officialTariffNote": "Price from the Insurance Supervisory Authority's tariff: the same amount at issue.",
+  "payloadExampleHint": "e.g. 3.5"
 }

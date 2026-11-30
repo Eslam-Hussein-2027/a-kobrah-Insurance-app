@@ -6,6 +6,73 @@ Choice? _choice(Object? json) =>
 
 List<Choice> _choices(Object? json) => [for (final item in (json as List? ?? const [])) ?_choice(item)];
 
+/// The Insurance Supervisory Authority's class of a vehicle, which sets the compulsory premium:
+/// main type → specific model → optional detail model.
+class RegulatorClass {
+  const RegulatorClass({required this.type, required this.typeNumber, required this.spec, this.detail});
+
+  static RegulatorClass? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final type = _choice(json['type']);
+    final spec = _choice(json['spec']);
+    if (type == null || spec == null) return null;
+    return RegulatorClass(
+      type: type,
+      typeNumber: (json['type_number'] as num?)?.toInt() ?? 0,
+      spec: spec,
+      detail: _choice(json['detail']),
+    );
+  }
+
+  final Choice type;
+  final int typeNumber;
+  final Choice spec;
+  final Choice? detail;
+}
+
+/// A main vehicle type in the authority's catalog.
+typedef RegulatorType = ({String value, String label, int number, bool needsTonnage});
+
+/// The authority's main types for the vehicle form, when the link is on.
+class RegulatorOptions {
+  const RegulatorOptions({required this.available, required this.types});
+
+  static RegulatorOptions? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    return RegulatorOptions(
+      available: json['available'] == true,
+      types: [
+        for (final item in (json['types'] as List? ?? const []).cast<Map<String, dynamic>>())
+          (
+            value: item['value'] as String,
+            label: item['label'] as String,
+            number: (item['number'] as num?)?.toInt() ?? 0,
+            needsTonnage: item['needs_tonnage'] == true,
+          ),
+      ],
+    );
+  }
+
+  /// False when the authority could not be reached: the form cannot be completed now.
+  final bool available;
+  final List<RegulatorType> types;
+
+  RegulatorType? type(String? value) => types.where((t) => t.value == value).firstOrNull;
+}
+
+/// Specific and detail models of one main type (GET /vehicles/regulator-classes/{type}).
+class RegulatorClasses {
+  const RegulatorClasses({required this.specs, required this.details});
+
+  factory RegulatorClasses.fromJson(Map<String, dynamic> json) =>
+      RegulatorClasses(specs: _choices(json['specs']), details: _choices(json['details']));
+
+  final List<Choice> specs;
+
+  /// Often empty; optional when not.
+  final List<Choice> details;
+}
+
 class Vehicle {
   const Vehicle({
     required this.id,
@@ -24,6 +91,7 @@ class Vehicle {
     this.licensePurpose,
     this.seats,
     this.licensingAuthority,
+    this.regulatorClass,
     this.detailsComplete = false,
   });
 
@@ -44,6 +112,7 @@ class Vehicle {
     licensePurpose: _choice(json['license_purpose']),
     seats: (json['seats'] as num?)?.toInt(),
     licensingAuthority: _choice(json['licensing_authority']),
+    regulatorClass: RegulatorClass.fromJson(json['regulator_class']),
     detailsComplete: json['details_complete'] == true,
   );
 
@@ -70,6 +139,9 @@ class Vehicle {
   final Choice? licensePurpose;
   final int? seats;
   final Choice? licensingAuthority;
+
+  /// The authority's class, when the link is on and it was chosen.
+  final RegulatorClass? regulatorClass;
   final bool detailsComplete;
 
   String get title => '$make $model';
@@ -92,6 +164,9 @@ class VehicleInput {
     required this.seats,
     required this.licensingAuthority,
     this.payloadTons,
+    this.regulatorTypeId,
+    this.regulatorSpecId,
+    this.regulatorDetailId,
   });
 
   final String ownerName;
@@ -109,6 +184,9 @@ class VehicleInput {
   final int seats;
   final String licensingAuthority;
   final String? payloadTons;
+  final String? regulatorTypeId;
+  final String? regulatorSpecId;
+  final String? regulatorDetailId;
 
   Map<String, dynamic> toJson() => {
     'owner_name': ownerName,
@@ -126,6 +204,11 @@ class VehicleInput {
     'seats': seats,
     'payload_tons': payloadTons,
     'licensing_authority': licensingAuthority,
+    if (regulatorTypeId != null) ...{
+      'regulator_type_id': regulatorTypeId,
+      'regulator_spec_id': regulatorSpecId,
+      'regulator_detail_id': regulatorDetailId,
+    },
   };
 }
 
@@ -141,6 +224,7 @@ class VehicleOptions {
     required this.maxYear,
     required this.minSeats,
     required this.maxSeats,
+    this.regulator,
   });
 
   factory VehicleOptions.fromJson(Map<String, dynamic> json) {
@@ -156,6 +240,7 @@ class VehicleOptions {
       maxYear: (years['max'] as num).toInt(),
       minSeats: (seats['min'] as num).toInt(),
       maxSeats: (seats['max'] as num).toInt(),
+      regulator: RegulatorOptions.fromJson(json['regulator']),
     );
   }
 
@@ -168,6 +253,9 @@ class VehicleOptions {
   final int maxYear;
   final int minSeats;
   final int maxSeats;
+
+  /// The authority's vehicle types; null when the link is off.
+  final RegulatorOptions? regulator;
 
   /// Newest first, as people usually own recent cars.
   List<Choice> get years => [for (var y = maxYear; y >= minYear; y--) (value: '$y', label: '$y')];

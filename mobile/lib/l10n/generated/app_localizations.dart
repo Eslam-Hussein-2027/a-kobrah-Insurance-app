@@ -1909,6 +1909,84 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'طن'**
   String get tonsUnit;
+
+  /// No description provided for @beingIssued.
+  ///
+  /// In ar, this message translates to:
+  /// **'قيد الإصدار'**
+  String get beingIssued;
+
+  /// No description provided for @beingIssuedBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم الدفع، والوثيقة قيد الإصدار من هيئة الإشراف على التأمين. ستصبح سارية خلال دقائق؛ اسحب الشاشة للأسفل للتحديث.'**
+  String get beingIssuedBody;
+
+  /// No description provided for @companyReference.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرقم المرجعي لدى الشركة'**
+  String get companyReference;
+
+  /// No description provided for @regulatorClassTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصنيف المركبة لدى هيئة الإشراف على التأمين'**
+  String get regulatorClassTitle;
+
+  /// No description provided for @regulatorType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع المركبة'**
+  String get regulatorType;
+
+  /// No description provided for @regulatorTypeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقر لاختيار نوع المركبة'**
+  String get regulatorTypeHint;
+
+  /// No description provided for @regulatorSpec.
+  ///
+  /// In ar, this message translates to:
+  /// **'فئة المركبة'**
+  String get regulatorSpec;
+
+  /// No description provided for @regulatorDetail.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفصيل الفئة'**
+  String get regulatorDetail;
+
+  /// No description provided for @regulatorUnavailableTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل تصنيفات الهيئة'**
+  String get regulatorUnavailableTitle;
+
+  /// No description provided for @regulatorUnavailableBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'منظومة هيئة الإشراف على التأمين لا ترد الآن. حاول مرة أخرى بعد قليل.'**
+  String get regulatorUnavailableBody;
+
+  /// No description provided for @payloadRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل الحمولة بالطن لهذا النوع من المركبات'**
+  String get payloadRequired;
+
+  /// No description provided for @officialTariffNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر حسب تعرفة هيئة الإشراف على التأمين، وهو نفس المبلغ عند الإصدار.'**
+  String get officialTariffNote;
+
+  /// No description provided for @payloadExampleHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: 3.5'**
+  String get payloadExampleHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

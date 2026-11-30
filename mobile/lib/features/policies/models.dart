@@ -54,6 +54,7 @@ class Quote {
     required this.currency,
     String? netPremium,
     this.fees = const [],
+    this.official = false,
   }) : netPremium = netPremium ?? premium;
 
   factory Quote.fromJson(Map<String, dynamic> json) => Quote(
@@ -66,6 +67,7 @@ class Quote {
     ],
     premium: json['premium'].toString(),
     currency: json['currency'] as String,
+    official: json['official'] == true,
   );
 
   final String basePrice;
@@ -78,10 +80,16 @@ class Quote {
   /// What the customer pays: net premium + fees.
   final String premium;
   final String currency;
+
+  /// Priced by the Insurance Supervisory Authority (official tariff): no base price × factors.
+  final bool official;
 }
 
 enum PolicyStatus {
   pendingPayment('PENDING_PAYMENT'),
+
+  /// Paid; the Insurance Supervisory Authority is issuing it (official number and PDF follow).
+  issuing('ISSUING'),
   active('ACTIVE'),
   expired('EXPIRED'),
   cancelled('CANCELLED'),
@@ -134,6 +142,9 @@ class Policy {
     required this.canDownloadPdf,
     this.verificationUrl,
     this.issuedAt,
+    this.reference,
+    this.official = false,
+    this.issuingMessage,
     this.vehicle,
     this.coverageType,
     this.travel,
@@ -156,6 +167,9 @@ class Policy {
       issuedAt: json['issued_at'] as String?,
       canDownloadPdf: json['can_download_pdf'] == true,
       verificationUrl: json['verification_url'] as String?,
+      reference: json['reference'] as String?,
+      official: json['official'] == true,
+      issuingMessage: json['issuing_message'] as String?,
       vehicle: json['vehicle'] is Map ? Vehicle.fromJson((json['vehicle'] as Map).cast<String, dynamic>()) : null,
       coverageType: json['coverage_type'] is Map
           ? CoverageType.fromJson((json['coverage_type'] as Map).cast<String, dynamic>())
@@ -165,7 +179,18 @@ class Policy {
   }
 
   final int id;
+
+  /// The number on the customer's policy: the authority's (LISA-…) once it issued it.
   final String policyNo;
+
+  /// Our own number (POL-…), for customer service.
+  final String? reference;
+
+  /// Issued by the Insurance Supervisory Authority (its number and PDF).
+  final bool official;
+
+  /// While issuing: what to tell the customer (localized by the server).
+  final String? issuingMessage;
 
   /// Product code: motor | travel.
   final String product;
@@ -194,7 +219,8 @@ class Policy {
   bool get isTravel => product == 'travel';
 
   /// Pending or in force: the vehicle cannot get another policy for the same period.
-  bool get isBlocking => status == PolicyStatus.active || status == PolicyStatus.pendingPayment;
+  bool get isBlocking =>
+      status == PolicyStatus.active || status == PolicyStatus.pendingPayment || status == PolicyStatus.issuing;
 }
 
 class PolicyVerification {

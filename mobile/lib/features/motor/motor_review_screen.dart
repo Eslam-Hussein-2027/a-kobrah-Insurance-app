@@ -52,14 +52,9 @@ class _MotorReviewScreenState extends ConsumerState<MotorReviewScreen> {
 
     setState(() => _issuing = true);
     try {
-      final today = DateUtils.dateOnly(DateTime.now());
       final policy = await ref
           .read(policiesRepositoryProvider)
-          .create(
-            vehicleId: widget.vehicleId,
-            coverageTypeId: coverageTypeId,
-            startDate: widget.startDate.isAfter(today) ? widget.startDate : null,
-          );
+          .create(vehicleId: widget.vehicleId, coverageTypeId: coverageTypeId, startDate: widget.startDate);
       ref.invalidate(policiesProvider);
       if (!mounted) return;
       showMessage(context, l10n.policyCreated);
@@ -162,11 +157,14 @@ class _PriceBreakdown extends StatelessWidget {
     return SectionCard(
       child: Column(
         children: [
-          InfoRow(label: l10n.basePrice, value: formatMoney(context, quote.basePrice)),
-          for (final factor in quote.factors)
-            InfoRow(label: '${factor.label} (${factor.input})', value: '× ${factor.multiplier}', ltr: true),
+          // The authority's tariff has no base price × factors: net premium, then the fees.
+          if (!quote.official) ...[
+            InfoRow(label: l10n.basePrice, value: formatMoney(context, quote.basePrice)),
+            for (final factor in quote.factors)
+              InfoRow(label: '${factor.label} (${factor.input})', value: '× ${factor.multiplier}', ltr: true),
+          ],
           if (quote.fees.isNotEmpty) ...[
-            const Divider(height: 20),
+            if (!quote.official) const Divider(height: 20),
             InfoRow(label: l10n.netPremium, value: formatMoney(context, quote.netPremium)),
             for (final fee in quote.fees) InfoRow(label: fee.label, value: formatMoney(context, fee.amount)),
           ],

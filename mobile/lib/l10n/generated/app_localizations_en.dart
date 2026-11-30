@@ -1003,4 +1003,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tonsUnit => 't';
+
+  @override
+  String get beingIssued => 'Being issued';
+
+  @override
+  String get beingIssuedBody =>
+      'Payment received; the Insurance Supervisory Authority is issuing the policy. It will be active within minutes — pull down to refresh.';
+
+  @override
+  String get companyReference => 'Company reference';
+
+  @override
+  String get regulatorClassTitle => 'Vehicle class at the Insurance Supervisory Authority';
+
+  @override
+  String get regulatorType => 'Vehicle type';
+
+  @override
+  String get regulatorTypeHint => 'Tap to choose the vehicle type';
+
+  @override
+  String get regulatorSpec => 'Vehicle category';
+
+  @override
+  String get regulatorDetail => 'Category detail';
+
+  @override
+  String get regulatorUnavailableTitle => 'Couldn\'t load the authority\'s classes';
+
+  @override
+  String get regulatorUnavailableBody =>
+      'The Insurance Supervisory Authority\'s system is not answering. Try again shortly.';
+
+  @override
+  String get payloadRequired => 'Enter the load in tons for this kind of vehicle';
+
+  @override
+  String get officialTariffNote =>
+      'Price from the Insurance Supervisory Authority\'s tariff: the same amount at issue.';
+
+  @override
+  String get payloadExampleHint => 'e.g. 3.5';
 }

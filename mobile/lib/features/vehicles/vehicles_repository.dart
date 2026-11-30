@@ -21,6 +21,10 @@ class VehiclesRepository {
 
   Future<VehicleOptions> options() async =>
       VehicleOptions.fromJson((await _api.get('/vehicles/options'))['data'] as Json);
+
+  Future<RegulatorClasses> regulatorClasses(String typeId) async => RegulatorClasses.fromJson(
+    (await _api.get('/vehicles/regulator-classes/${Uri.encodeComponent(typeId)}'))['data'] as Json,
+  );
 }
 
 final vehiclesRepositoryProvider = Provider<VehiclesRepository>(
@@ -34,3 +38,8 @@ final vehiclesProvider = FutureProvider<List<Vehicle>>((ref) {
 
 /// Brands, colours, countries, licence purposes and authorities for the vehicle form.
 final vehicleOptionsProvider = FutureProvider<VehicleOptions>((ref) => ref.watch(vehiclesRepositoryProvider).options());
+
+/// The authority's specific and detail models of one main type.
+final regulatorClassesProvider = FutureProvider.family<RegulatorClasses, String>(
+  (ref, typeId) => ref.watch(vehiclesRepositoryProvider).regulatorClasses(typeId),
+);

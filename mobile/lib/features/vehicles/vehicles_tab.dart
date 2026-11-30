@@ -115,6 +115,7 @@ class _VehicleCard extends ConsumerWidget {
     final (status, color) = switch (policy?.status) {
       PolicyStatus.active => (l10n.insuredUntil(formatDate(context, policy!.endDate)), AppColors.success),
       PolicyStatus.pendingPayment => (l10n.awaitingPayment, AppColors.warning),
+      PolicyStatus.issuing => (l10n.beingIssued, AppColors.info),
       _ => (l10n.notInsured, AppColors.warning),
     };
 

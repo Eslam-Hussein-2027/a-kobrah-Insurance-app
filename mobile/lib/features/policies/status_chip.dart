@@ -6,6 +6,7 @@ import 'models.dart';
 StatusTone policyTone(PolicyStatus status) => switch (status) {
   PolicyStatus.active => StatusTone.success,
   PolicyStatus.pendingPayment => StatusTone.warning,
+  PolicyStatus.issuing => StatusTone.info,
   PolicyStatus.cancelled => StatusTone.danger,
   PolicyStatus.expired || PolicyStatus.unknown => StatusTone.neutral,
 };

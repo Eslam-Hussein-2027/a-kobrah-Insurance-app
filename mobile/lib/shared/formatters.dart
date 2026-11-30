@@ -50,7 +50,8 @@ String formatDateIn(String languageCode, String isoDate) {
 String isoDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-final _moneyFormat = NumberFormat('#,##0.00', 'en');
+// Two decimals, three when there are dirhams (the authority's totals are exact, e.g. 98.685).
+final _moneyFormat = NumberFormat('#,##0.00#', 'en');
 
 /// "1452.00" → "1,452.00 د.ل"
 String formatMoney(BuildContext context, String amount) => '${groupedAmount(amount)} ${context.l10n.currency}';

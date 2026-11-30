@@ -106,6 +106,40 @@ void main() {
     expect(PolicyStatus.fromValue('SOMETHING_NEW'), PolicyStatus.unknown);
   });
 
+  test('an official quote and a policy being issued by the authority', () {
+    final quote = Quote.fromJson({
+      'base_price': '87.00',
+      'factors': <Object>[],
+      'net_premium': '87.00',
+      'fees': [
+        {'key': 'supervision', 'label': 'رسوم الإشراف', 'amount': '0.435'},
+      ],
+      'premium': '98.685',
+      'currency': 'LYD',
+      'official': true,
+    });
+    expect(quote.official, isTrue);
+    expect(quote.premium, '98.685');
+
+    final policy = Policy.fromJson({
+      'id': 7,
+      'policy_no': 'POL-2026-000007',
+      'reference': 'POL-2026-000007',
+      'official': false,
+      'product': {'value': 'motor', 'label': 'التأمين الإجباري'},
+      'title': 'التأمين الإجباري',
+      'status': {'value': 'ISSUING', 'label': 'قيد الإصدار'},
+      'start_date': '2026-12-01',
+      'end_date': '2027-12-01',
+      'premium': '98.685',
+      'can_download_pdf': false,
+      'issuing_message': 'تم الدفع، والوثيقة قيد الإصدار من الهيئة.',
+    });
+    expect(policy.status, PolicyStatus.issuing);
+    expect(policy.isBlocking, isTrue);
+    expect(policy.issuingMessage, isNotNull);
+  });
+
   test('OnlinePayment parses pending and paid payments', () {
     final pending = OnlinePayment.fromJson({
       'id': 5,
