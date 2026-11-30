@@ -45,6 +45,8 @@ Android phone on a USB cable, against the local server (Windows): start the serv
 
 Chrome on the same computer: `run-chrome.cmd` (server check, then `flutter run -d chrome` with the same API URL).
 
+Another device on the same Wi-Fi (phone or computer, in its browser): start the server with `php artisan serve --host=0.0.0.0 --port=8000`, then run `run-network.cmd`. It finds this computer's network address, checks the server answers there, and serves the app with `flutter run -d web-server` on port 8080 (`API_BASE_URL=http://<address>:8000/api/v1`); open `http://<address>:8080` on the other device. Windows asks once to allow PHP and Dart through the firewall (private networks).
+
 Real device or production server:
 
 ```bash
