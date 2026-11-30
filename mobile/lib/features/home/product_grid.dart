@@ -5,7 +5,7 @@ import '../../core/theme.dart';
 import '../catalog/catalog_models.dart';
 import '../catalog/product_icon.dart';
 
-/// The home screen's products: small cards, three to a row, each with its picture and name.
+/// The home screen's products: small cards, three to a row, each with its line icon and name.
 /// A short last row stays centred.
 class ProductGrid extends StatelessWidget {
   const ProductGrid({super.key, required this.products});
@@ -45,12 +45,13 @@ class _ProductCard extends StatelessWidget {
 
   final Product product;
 
+  static const _iconSize = 36.0;
   static const _fontSize = 14.0;
   static const _lineHeight = 1.4;
 
   @override
   Widget build(BuildContext context) {
-    final image = productImage(product.code);
+    final lineIcon = productLineIcon(product.code);
     // Room for two lines in every card, so the cards in a row are the same height.
     final textHeight = MediaQuery.textScalerOf(context).scale(_fontSize) * _lineHeight * 2 + 2;
 
@@ -69,18 +70,17 @@ class _ProductCard extends StatelessWidget {
         child: InkWell(
           onTap: () => context.push('/products/${product.code}'),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+            padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
-                  width: 54,
-                  height: 44,
-                  child: image != null
-                      ? Image.asset(image, fit: BoxFit.contain, semanticLabel: product.name)
-                      : Icon(productIcon(product.icon), color: AppColors.navy, size: 34),
+                SizedBox.square(
+                  dimension: _iconSize,
+                  child: lineIcon != null
+                      ? Image.asset(lineIcon, color: AppColors.navy, semanticLabel: product.name)
+                      : Icon(productIcon(product.icon), color: AppColors.navy, size: _iconSize - 4),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 SizedBox(
                   height: textHeight,
                   child: Center(

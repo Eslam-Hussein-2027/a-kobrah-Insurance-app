@@ -17,7 +17,7 @@ Travel insurance and the People screens stay in the code but are reached only wh
 | Sign in | First screen when signed out: phone (after a fixed +218 box; Arabic digits accepted) + password, "forgot password", "new here? sign up" |
 | Sign up | First name, last name, phone, address, password + confirmation → SMS code to confirm the phone → signed in |
 | Forgot password | Phone → SMS code + new password → signed in |
-| Home | Current policy card (expiry, days left, QR), reminder for uninsured vehicles, all products as small cards, three to a row (`ProductGrid`: emoji picture from `assets/images/products/` + `productImage()`, or the product icon, and the name), quick tools |
+| Home | Current policy card (expiry, days left, QR), reminder for uninsured vehicles, all products as small cards, three to a row (`ProductGrid`: navy line icon from `productLineIcon()`, drawn in `tool/icons/products/`, or the product icon, and the name), quick tools |
 | Product | What it covers, required documents, and two actions: **issue a policy / know the price** (request products: **request a policy / request a price offer**) |
 | Compulsory (motor) | Step 1 vehicle + start date → step 2 policy data + server price breakdown → policy created, step 3 payment on the policy page. Price calculator by manufacture year and engine size |
 | Travel (switched off) | Destination zone, trip length, travel date and travellers → review → policy created → payment. Calculator by zone, trip length and number of travellers |

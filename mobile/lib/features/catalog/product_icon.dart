@@ -11,10 +11,9 @@ IconData productIcon(String key) => switch (key) {
   _ => Icons.shield_outlined,
 };
 
-/// Emoji-style artwork shown on a product's home tile instead of its icon, by product code.
-/// Transparent PNG, drawn whole in the middle of the tile. Add a file under
-/// assets/images/products/ and a line here to give another product one.
-String? productImage(String code) => switch (code) {
+/// Line icon drawn for a product's home card, by product code: a PNG mask the app colours
+/// (sources and renderer in tool/icons/products/). Products without one use [productIcon].
+String? productLineIcon(String code) => switch (code) {
   'motor' => 'assets/images/products/motor.png',
   'marine_cargo' => 'assets/images/products/marine_cargo.png',
   _ => null,
