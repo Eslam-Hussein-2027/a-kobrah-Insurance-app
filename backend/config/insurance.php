@@ -128,6 +128,31 @@ return [
         ],
     ],
 
+    'regulator' => [
+        // Link with the Insurance Supervisory Authority's system (هيئة الإشراف على التأمين, "LISA" API):
+        //   off      no link: prices from our pricing table; policies are numbered and printed here.
+        //   inquiry  official prices (POST /inquiry) and the authority's vehicle classes; policies are still
+        //            numbered and printed here. Nothing is reserved at the authority: safe for testing.
+        //   live     as inquiry, and each paid policy is issued at the authority (POST /create): it gets the
+        //            official number (LISA-…) and the authority's PDF, and uses one code from the company's
+        //            pool. The authority has no test system: every live issue is a real policy.
+        'mode' => env('REGULATOR_MODE', 'off'),
+        'base_url' => env('REGULATOR_BASE_URL', 'https://in.eidc.gov.ly'),
+        // From the authority's dashboard → إدارة مفاتيح الـ API (starts with "msk_"). Never commit it.
+        'api_key' => env('REGULATOR_API_KEY'),
+        'timeout_seconds' => (int) env('REGULATOR_TIMEOUT_SECONDS', 20),
+        // Issuing also renders the PDF at the authority, so it may take longer.
+        'issue_timeout_seconds' => (int) env('REGULATOR_ISSUE_TIMEOUT_SECONDS', 60),
+        // Printed as the issuer on the authority's PDF and shown in its reports (as an employee).
+        'issuer_name' => env('REGULATOR_ISSUER_NAME', 'التطبيق الإلكتروني'),
+        // The vehicle classes (and their tariffs) change rarely.
+        'catalog_cache_minutes' => (int) env('REGULATOR_CATALOG_CACHE_MINUTES', 360),
+        // The authority accepts a cancellation only this long after issuing.
+        'cancel_grace_hours' => 24,
+        // The dashboard warns when fewer codes than this are left in the company's pool.
+        'low_pool_warning' => (int) env('REGULATOR_LOW_POOL_WARNING', 100),
+    ],
+
     'validation' => [
         // Libyan mobile numbers, local format: 091 / 093 (Libyana), 092 / 094 (Almadar) + 7 digits.
         // These are the numbers the SMS provider can text, so sign-up codes always arrive.

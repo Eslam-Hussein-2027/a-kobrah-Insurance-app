@@ -28,10 +28,33 @@ class VehicleResource extends JsonResource
             'seats' => $this->seats,
             'payload_tons' => $this->payload_tons,
             'licensing_authority' => $this->licensing_authority?->toArray(),
+            // The authority's class, when it is linked: {type, spec, detail} as {value, label}.
+            'regulator_class' => $this->regulatorClassData(),
             'details_complete' => $this->hasRegistrationDetails(),
             'age_years' => $this->ageInYears(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, array{value: string, label: string}|int|null>|null
+     */
+    private function regulatorClassData(): ?array
+    {
+        $class = $this->regulator_class;
+
+        if (! is_array($class) || ! isset($class['type']['id'], $class['spec']['id'])) {
+            return null;
+        }
+
+        $choice = fn (?array $item) => $item ? ['value' => (string) $item['id'], 'label' => (string) $item['name']] : null;
+
+        return [
+            'type' => $choice($class['type']),
+            'type_number' => (int) ($class['type']['number'] ?? 0),
+            'spec' => $choice($class['spec']),
+            'detail' => $choice($class['detail'] ?? null),
         ];
     }
 }

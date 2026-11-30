@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Auth\Otp\OtpSender;
 use App\Services\Auth\Otp\ResalaOtpSender;
 use App\Services\Auth\Otp\TextMessageOtpSender;
+use App\Services\Regulator\Lisa\LisaClient;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\Resala\ResalaClient;
 use App\Services\Sms\SmsSender;
@@ -32,6 +33,15 @@ class AppServiceProvider extends ServiceProvider
             serviceName: config('insurance.sms.resala.service_name') ?: null,
             test: (bool) config('insurance.sms.resala.test'),
             timeoutSeconds: (int) config('insurance.sms.resala.timeout_seconds'),
+        ));
+
+        // Insurance Supervisory Authority (LISA API). The JWT is cached in the default cache store.
+        $this->app->singleton(LisaClient::class, fn ($app) => new LisaClient(
+            baseUrl: (string) config('insurance.regulator.base_url'),
+            apiKey: config('insurance.regulator.api_key') ?: null,
+            cache: $app->make('cache.store'),
+            timeoutSeconds: (int) config('insurance.regulator.timeout_seconds'),
+            issueTimeoutSeconds: (int) config('insurance.regulator.issue_timeout_seconds'),
         ));
 
         // Sign-up and password-reset codes.

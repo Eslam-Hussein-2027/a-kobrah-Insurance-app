@@ -11,9 +11,18 @@ return [
 
     'policy_status' => [
         'PENDING_PAYMENT' => 'بانتظار الدفع',
+        'ISSUING' => 'قيد الإصدار',
         'ACTIVE' => 'سارية',
         'EXPIRED' => 'منتهية',
         'CANCELLED' => 'ملغاة',
+    ],
+
+    'regulator_status' => [
+        'pending' => 'بانتظار الإرسال للهيئة',
+        'unknown' => 'أُرسلت ولم يصل رد الهيئة',
+        'failed' => 'رفضتها الهيئة',
+        'issued' => 'صدرت من الهيئة',
+        'cancelled' => 'أُلغيت لدى الهيئة',
     ],
 
     'payment_method' => [

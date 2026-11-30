@@ -13,6 +13,12 @@ use App\Http\Requests\Vehicle\UpdateVehicleRequest;
 use App\Http\Resources\VehicleResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Vehicle;
+use App\Services\Regulator\Lisa\LisaException;
+use App\Services\Regulator\Lisa\LisaVehicleModel;
+use App\Services\Regulator\Lisa\LisaVehicleType;
+use App\Services\Regulator\RegulatorCatalog;
+use App\Services\Regulator\RegulatorErrors;
+use App\Services\Regulator\RegulatorMode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
@@ -27,7 +33,7 @@ class VehicleController extends Controller
     }
 
     /** Choices for the add / edit vehicle form. */
-    public function options(): JsonResponse
+    public function options(RegulatorCatalog $catalog): JsonResponse
     {
         $labels = fn (array $cases) => array_map(fn ($case) => $case->toArray(), $cases);
 
@@ -42,12 +48,72 @@ class VehicleController extends Controller
             'licensing_authorities' => $labels(LicensingAuthority::cases()),
             'years' => ['min' => (int) config('insurance.validation.min_vehicle_year'), 'max' => (int) now()->year + 1],
             'seats' => ['min' => (int) config('vehicles.seats.min'), 'max' => (int) config('vehicles.seats.max')],
+            'regulator' => $this->regulatorTypes($catalog),
         ]);
+    }
+
+    /**
+     * The authority's main vehicle types, when it is linked (null otherwise). If it cannot be reached
+     * the list is empty and "available" is false, so the app can say so.
+     *
+     * @return array{available: bool, types: list<array{value: string, label: string, number: int, needs_tonnage: bool}>}|null
+     */
+    private function regulatorTypes(RegulatorCatalog $catalog): ?array
+    {
+        if (! RegulatorMode::current()->usesAuthority()) {
+            return null;
+        }
+
+        try {
+            $types = $catalog->types();
+        } catch (LisaException $exception) {
+            RegulatorErrors::report($exception);
+
+            return ['available' => false, 'types' => []];
+        }
+
+        return [
+            'available' => true,
+            'types' => array_map(fn (LisaVehicleType $type) => [
+                'value' => $type->id,
+                'label' => $type->name,
+                'number' => $type->number,
+                'needs_tonnage' => RegulatorCatalog::needsTonnage($type->number),
+            ], $types),
+        ];
+    }
+
+    /**
+     * Specific and detail models of one of the authority's main types (detail is optional and often empty).
+     */
+    public function regulatorClasses(string $typeId, RegulatorCatalog $catalog): JsonResponse
+    {
+        if (! RegulatorMode::current()->usesAuthority()) {
+            throw new BusinessRuleException(__('messages.regulator.not_linked'), 404);
+        }
+
+        $choices = fn (array $models) => array_map(fn (LisaVehicleModel $model) => [
+            'value' => $model->id,
+            'label' => $model->name,
+        ], $models);
+
+        try {
+            if ($catalog->type($typeId) === null) {
+                throw new BusinessRuleException(__('messages.regulator.unknown_class'), 404);
+            }
+
+            return ApiResponse::success([
+                'specs' => $choices($catalog->specs($typeId)),
+                'details' => $choices($catalog->details($typeId)),
+            ]);
+        } catch (LisaException $exception) {
+            throw RegulatorErrors::forCustomer($exception);
+        }
     }
 
     public function store(StoreVehicleRequest $request): JsonResponse
     {
-        $vehicle = $request->user()->vehicles()->create($request->validated());
+        $vehicle = $request->user()->vehicles()->create($request->vehicleData());
 
         return ApiResponse::created(new VehicleResource($vehicle), __('messages.vehicle.created'));
     }
@@ -68,7 +134,7 @@ class VehicleController extends Controller
             throw new BusinessRuleException(__('messages.vehicle.locked_by_policy'));
         }
 
-        $vehicle->update($request->validated());
+        $vehicle->update($request->vehicleData());
 
         return ApiResponse::success(new VehicleResource($vehicle), __('messages.vehicle.updated'));
     }

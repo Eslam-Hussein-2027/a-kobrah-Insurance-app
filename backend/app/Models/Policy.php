@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InsuranceProduct;
 use App\Enums\PolicyStatus;
+use App\Enums\RegulatorStatus;
 use App\Enums\TravelZone;
 use Carbon\CarbonImmutable;
 use Database\Factories\PolicyFactory;
@@ -32,6 +33,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property PolicyStatus $status
  * @property string|null $pdf_path
  * @property CarbonImmutable|null $issued_at
+ * @property string|null $regulator_policy_id GUID at the authority (cancel / edit)
+ * @property string|null $regulator_policy_no official printed number, e.g. LISA-YH4P-C5XC-M45R-X2VV
+ * @property RegulatorStatus|null $regulator_status
+ * @property string|null $regulator_error last refusal or failure, for the admin
+ * @property int $regulator_attempts
+ * @property CarbonImmutable|null $regulator_attempted_at
  */
 class Policy extends Model
 {
@@ -54,6 +61,12 @@ class Policy extends Model
         'status',
         'pdf_path',
         'issued_at',
+        'regulator_policy_id',
+        'regulator_policy_no',
+        'regulator_status',
+        'regulator_error',
+        'regulator_attempts',
+        'regulator_attempted_at',
     ];
 
     protected function casts(): array
@@ -64,10 +77,14 @@ class Policy extends Model
             'travel_days' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
-            'premium' => 'decimal:2',
+            // 3 decimals: the authority's totals are exact to the dirham.
+            'premium' => 'decimal:3',
             'pricing_snapshot' => 'array',
             'status' => PolicyStatus::class,
             'issued_at' => 'datetime',
+            'regulator_status' => RegulatorStatus::class,
+            'regulator_attempts' => 'integer',
+            'regulator_attempted_at' => 'datetime',
         ];
     }
 
@@ -147,5 +164,22 @@ class Policy extends Model
     public function isPendingPayment(): bool
     {
         return $this->status === PolicyStatus::PendingPayment;
+    }
+
+    public function isIssuing(): bool
+    {
+        return $this->status === PolicyStatus::Issuing;
+    }
+
+    /** Issued at the Insurance Supervisory Authority: its number and PDF are the official ones. */
+    public function isIssuedByRegulator(): bool
+    {
+        return $this->regulator_policy_id !== null;
+    }
+
+    /** The number printed on the policy the customer holds: the authority's when it issued it. */
+    public function displayNumber(): string
+    {
+        return $this->regulator_policy_no ?? $this->policy_no;
     }
 }

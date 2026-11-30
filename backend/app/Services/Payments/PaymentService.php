@@ -174,10 +174,10 @@ class PaymentService
             || ($payment->status === PaymentStatus::Failed && in_array($payment->failure_reason, self::CLOSED_BY_US, true));
     }
 
-    /** Money comparison on 2-decimal strings (no float equality, bcmath not required). */
+    /** Money comparison to the dirham (3 decimals; no float equality, bcmath not required). */
     private static function sameAmount(string $a, string $b): bool
     {
-        return number_format((float) $a, 2, '.', '') === number_format((float) $b, 2, '.', '');
+        return number_format((float) $a, 3, '.', '') === number_format((float) $b, 3, '.', '');
     }
 
     private function apply(Payment $payment, GatewayResult $result): Payment

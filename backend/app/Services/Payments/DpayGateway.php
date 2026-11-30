@@ -122,7 +122,7 @@ class DpayGateway implements OtpPaymentGateway
         $data = is_array($session['data'] ?? null) ? $session['data'] : [];
         $amount = $data['original_amount'] ?? $session['original_amount'] ?? $session['amount'] ?? 0;
 
-        return number_format(is_numeric($amount) ? (float) $amount : 0.0, 2, '.', '');
+        return number_format(is_numeric($amount) ? (float) $amount : 0.0, 3, '.', '');
     }
 
     /**

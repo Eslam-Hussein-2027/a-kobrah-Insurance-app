@@ -9,6 +9,8 @@ enum PolicyStatus: string
     use HasLabel;
 
     case PendingPayment = 'PENDING_PAYMENT';
+    /** Paid; being issued at the Insurance Supervisory Authority (live mode). Not a valid policy yet. */
+    case Issuing = 'ISSUING';
     case Active = 'ACTIVE';
     case Expired = 'EXPIRED';
     case Cancelled = 'CANCELLED';
@@ -25,6 +27,6 @@ enum PolicyStatus: string
      */
     public static function blocking(): array
     {
-        return [self::PendingPayment, self::Active];
+        return [self::PendingPayment, self::Issuing, self::Active];
     }
 }

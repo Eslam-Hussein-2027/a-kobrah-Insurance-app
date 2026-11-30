@@ -14,7 +14,8 @@
     $dash = '-';
     $snapshot = (array) $policy->pricing_snapshot;
     $fees = collect($snapshot['fees'] ?? [])->pluck('amount', 'key');
-    $money = fn ($value) => number_format((float) $value, 2, '.', ',');
+    // Two decimals, or three when the amount has dirhams (the authority's totals are exact, e.g. 110.275).
+    $money = fn ($value) => number_format((float) $value, ((int) round((float) $value * 1000)) % 10 !== 0 ? 3 : 2, '.', ',');
     $date = fn ($value) => $value?->format('d/m/Y');
     $make = \Illuminate\Support\Facades\Lang::has("vehicles.makes.{$vehicle->make}", 'ar')
         ? __("vehicles.makes.{$vehicle->make}", [], 'ar')

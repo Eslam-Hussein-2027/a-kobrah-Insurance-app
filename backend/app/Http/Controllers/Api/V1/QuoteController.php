@@ -10,6 +10,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\CoverageType;
 use App\Models\Vehicle;
 use App\Services\Pricing\QuoteService;
+use App\Services\Regulator\RegulatorPricing;
 use Illuminate\Http\JsonResponse;
 
 class QuoteController extends Controller
@@ -30,11 +31,23 @@ class QuoteController extends Controller
     /**
      * "Know the price" calculator for a vehicle that is not registered yet (compulsory coverage by default).
      */
-    public function estimate(EstimateQuoteRequest $request, QuoteService $quotes): JsonResponse
+    public function estimate(EstimateQuoteRequest $request, QuoteService $quotes, RegulatorPricing $pricing): JsonResponse
     {
         $coverageType = $request->filled('coverage_type_id')
             ? CoverageType::query()->findOrFail($request->validated('coverage_type_id'))
             : CoverageType::query()->active()->where('is_mandatory', true)->orderBy('id')->firstOrFail();
+
+        if ($request->filled('regulator_type_id') && $quotes->pricedByRegulator($coverageType)) {
+            return ApiResponse::success(new QuoteResource($pricing->estimate(
+                $request->user(),
+                $coverageType,
+                (string) $request->validated('regulator_type_id'),
+                (string) $request->validated('regulator_spec_id'),
+                $request->validated('regulator_detail_id'),
+                $request->validated('seats') !== null ? (int) $request->validated('seats') : null,
+                $request->validated('payload_tons') !== null ? (string) $request->validated('payload_tons') : null,
+            )));
+        }
 
         return ApiResponse::success(new QuoteResource($quotes->estimate(
             $request->user(),

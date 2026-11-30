@@ -30,7 +30,7 @@ class Payment extends Model
     protected function casts(): array
     {
         return [
-            'amount' => 'decimal:2',
+            'amount' => 'decimal:3',
             'method' => PaymentMethod::class,
             'status' => PaymentStatus::class,
             'requires_refund' => 'boolean',

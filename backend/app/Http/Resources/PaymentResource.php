@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Payment;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,7 +17,7 @@ class PaymentResource extends JsonResource
         return [
             'id' => $this->id,
             'policy_id' => $this->policy_id,
-            'amount' => $this->amount,
+            'amount' => Money::format($this->amount),
             'currency' => config('insurance.currency'),
             'method' => $this->method->toArray(),
             'gateway' => $this->gateway,

@@ -6,6 +6,7 @@ use App\Enums\InsuranceProduct;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PolicyStatus;
+use App\Enums\RegulatorStatus;
 use App\Enums\TravelZone;
 use App\Exceptions\BusinessRuleException;
 use App\Jobs\GeneratePolicyPdf;
@@ -17,6 +18,9 @@ use App\Models\Vehicle;
 use App\Services\DocumentNumberGenerator;
 use App\Services\Pricing\QuoteService;
 use App\Services\Pricing\TravelQuoteService;
+use App\Services\Regulator\RegulatorIssuer;
+use App\Services\Regulator\RegulatorPolicyInput;
+use App\Services\Regulator\RegulatorPool;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +31,17 @@ class PolicyService
         private readonly QuoteService $quotes,
         private readonly TravelQuoteService $travelQuotes,
         private readonly DocumentNumberGenerator $numbers,
+        private readonly RegulatorPool $pool,
     ) {}
+
+    /**
+     * Earliest start of a compulsory motor policy: tomorrow (Libyan date), as the unified policy's
+     * general conditions require (the authority refuses same-day or past starts).
+     */
+    public static function earliestMotorStart(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(RegulatorPolicyInput::earliestStart()->toDateString());
+    }
 
     /**
      * Create a policy awaiting payment. The premium is always recalculated server-side.
@@ -47,14 +61,19 @@ class PolicyService
             throw new BusinessRuleException(__('messages.vehicle.details_missing'));
         }
 
-        $start = ($startDate ?? CarbonImmutable::today())->startOfDay();
+        $start = ($startDate ?? self::earliestMotorStart())->startOfDay();
         $end = $this->motorEndDate($start);
 
         if ($this->hasOverlappingPolicy($vehicle, $start, $end)) {
             throw new BusinessRuleException(__('messages.policy.overlap'));
         }
 
-        $quote = $this->quotes->calculate($vehicle, $coverageType);
+        if ($this->quotes->pricedByRegulator($coverageType)) {
+            $this->pool->assertCanIssue();
+        }
+
+        // With the authority linked this is its official quote for this exact customer, vehicle and period.
+        $quote = $this->quotes->calculate($vehicle, $coverageType, $start, $end, forIssue: true);
 
         return DB::transaction(fn () => Policy::create([
             'policy_no' => $this->numbers->next((string) config('insurance.policy.number_prefix')),
@@ -162,11 +181,25 @@ class PolicyService
     }
 
     /**
-     * Move a paid policy to ACTIVE and queue its PDF.
+     * Move a paid policy to ACTIVE and queue its PDF (or, in live mode, to ISSUING at the authority).
      * If payment arrived after the requested start date, coverage starts today (full term preserved).
      */
     public function activate(Policy $policy): Policy
     {
+        // Live link: the policy becomes valid only once the authority issues it (official number and PDF).
+        if (RegulatorIssuer::shouldIssue($policy)) {
+            $policy->update([
+                'status' => PolicyStatus::Issuing,
+                'regulator_status' => RegulatorStatus::Pending,
+                'regulator_error' => null,
+            ]);
+
+            $policyId = $policy->id;
+            DB::afterCommit(fn () => app(RegulatorIssuer::class)->issueAfterPayment($policyId));
+
+            return $policy;
+        }
+
         $today = CarbonImmutable::today();
         $attributes = [
             'status' => PolicyStatus::Active,

@@ -2,18 +2,26 @@
 
 namespace App\Services\Policy;
 
+use App\Exceptions\BusinessRuleException;
 use App\Models\Policy;
+use App\Services\Regulator\Lisa\LisaClient;
+use App\Services\Regulator\Lisa\LisaException;
+use App\Services\Regulator\RegulatorErrors;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf;
 
 /**
  * Renders the printable A4 policy document (Arabic, RTL, black & white) with mPDF
- * and stores it on a private disk.
+ * and stores it on a private disk. Policies issued by the Insurance Supervisory Authority use the
+ * authority's own PDF (official number and QR) instead, downloaded and kept on the same disk.
  */
 class PolicyPdfService
 {
-    public function __construct(private readonly PolicyVerificationService $verifier) {}
+    public function __construct(
+        private readonly PolicyVerificationService $verifier,
+        private readonly LisaClient $regulator,
+    ) {}
 
     public function render(Policy $policy): string
     {
@@ -73,6 +81,10 @@ class PolicyPdfService
             $policy->policy_no,
         );
 
+        if ($policy->isIssuedByRegulator()) {
+            return $this->storeOfficial($policy, null);
+        }
+
         $this->disk()->put($path, $this->render($policy));
         $policy->forceFill(['pdf_path' => $path])->saveQuietly();
 
@@ -81,6 +93,7 @@ class PolicyPdfService
 
     /**
      * Return the stored PDF path, generating it synchronously if the queued job hasn't run yet.
+     * For policies issued by the authority, its PDF is fetched again (reprint) when missing.
      */
     public function ensure(Policy $policy): string
     {
@@ -88,7 +101,43 @@ class PolicyPdfService
             return $policy->pdf_path;
         }
 
+        if ($policy->isIssuedByRegulator()) {
+            try {
+                return $this->storeOfficial($policy, null);
+            } catch (LisaException $exception) {
+                throw RegulatorErrors::forCustomer($exception);
+            }
+        }
+
         return $this->generate($policy);
+    }
+
+    /**
+     * Save the authority's PDF for an issued policy: from the link it just returned, or a fresh one
+     * (GET /policies/{code}/reprint; earlier links may stop working).
+     *
+     * @throws LisaException
+     */
+    public function storeOfficial(Policy $policy, ?string $pdfUrl): string
+    {
+        if (! $policy->isIssuedByRegulator()) {
+            throw new BusinessRuleException(__('messages.regulator.not_linked'));
+        }
+
+        $pdfUrl ??= $this->regulator->reprint((string) $policy->regulator_policy_id)->pdfUrl
+            ?? throw LisaException::invalidResponse('reprint without pdfUrl');
+
+        $path = sprintf(
+            '%s/%s/%s.pdf',
+            config('insurance.policy.pdf_directory'),
+            $policy->issued_at?->format('Y') ?? now()->format('Y'),
+            $policy->regulator_policy_no,
+        );
+
+        $this->disk()->put($path, $this->regulator->downloadPdf($pdfUrl));
+        $policy->forceFill(['pdf_path' => $path])->saveQuietly();
+
+        return $path;
     }
 
     public function disk(): Filesystem

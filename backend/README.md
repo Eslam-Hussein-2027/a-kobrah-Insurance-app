@@ -202,6 +202,36 @@ POST /policies → PENDING_PAYMENT ──(admin confirms office payment)──�
 - One pending/active policy per vehicle per period (overlap check).
 - KYC (ID + license images) is required before creating a policy.
 - If payment is confirmed after the requested start date, coverage starts on the payment day (full term kept).
+- Compulsory motor cover starts tomorrow at the earliest (general conditions of the unified policy), noon to noon.
+
+### Insurance Supervisory Authority (هيئة الإشراف على التأمين) — LISA API
+
+`REGULATOR_MODE` decides how far the link goes (`php artisan regulator:check` tests the key, read-only):
+
+| Mode | Vehicle classes and prices | Policy number and PDF |
+|------|----------------------------|-----------------------|
+| `off` | our pricing table | ours (`POL-…`, mPDF) |
+| `inquiry` | the authority's (`/get-*-vehicles`, `POST /inquiry`) | ours — nothing is reserved at the authority, safe for testing |
+| `live` | the authority's | the authority's (`POST /create` → `LISA-…` and its PDF) |
+
+```
+paid ──► ISSUING (regulator_status pending) ──POST /create──► ACTIVE (official number + PDF)
+              │  no answer → unknown: looked up (GET /policies by plate + start) before sending again
+              └─ refused → failed: admin fixes and retries, or refunds (POST /admin/policies/{id}/regulator/refund)
+```
+
+- `App\Services\Regulator\Lisa\LisaClient`: one typed method per endpoint; API key → JWT cached until shortly
+  before it expires, renewed once on a 401; never logged. `POST /create` is never retried blindly (a retry after a
+  timeout could allocate a second code): the attempt is saved as `unknown` before sending.
+- Vehicles keep the authority's class in `vehicles.regulator_class` (main type, specific and detail model; names
+  from the catalog, which is cached). Goods vehicles (type 7) and trailers (type 9) declare their tonnage.
+- Premiums: `POST /inquiry` with the customer's data for the exact period; the breakdown (net, tax, supervision,
+  stamp, issuing fee) is kept in the policy's pricing snapshot. Amounts have 3 decimals (e.g. 98.685 LYD).
+- Live issuing runs right after payment; `IssueRegulatorPolicy` (queue) and `regulator:issue-pending` (every 5
+  minutes, needs `schedule:run`) retry what got no answer. The official PDF is downloaded and kept; it is fetched
+  again (reprint) if missing. Sales stop before payment when the pool of codes is empty.
+- Admin: `GET /admin/regulator` (mode, pool, policies waiting), and per policy `regulator/retry`, `regulator/refund`,
+  `regulator/cancel` (within 24 hours of issuing; the code stays used, the payment is marked for refund).
 
 ## Online payments
 

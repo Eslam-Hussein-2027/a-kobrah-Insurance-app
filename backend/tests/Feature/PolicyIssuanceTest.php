@@ -169,7 +169,7 @@ class PolicyIssuanceTest extends TestCase
         $payment = $policy->payments()->sole();
         $this->assertSame(PaymentMethod::Office, $payment->method);
         $this->assertSame(PaymentStatus::Paid, $payment->status);
-        $this->assertSame('7865.00', $payment->amount);
+        $this->assertSame('7865.000', $payment->amount);
         $this->assertSame($admin->id, $payment->confirmed_by);
         $this->assertSame('RCPT-7781', $payment->gateway_ref);
 

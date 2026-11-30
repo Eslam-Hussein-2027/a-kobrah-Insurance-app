@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Services\Pricing\Quote;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -23,15 +24,17 @@ class QuoteResource extends JsonResource
                 'input' => $factor['input'],
                 'multiplier' => $factor['multiplier'],
             ], $quote->factors),
-            'net_premium' => $quote->netPremium,
+            'net_premium' => Money::format($quote->netPremium),
             'fees' => array_map(fn (array $fee) => [
                 'key' => $fee['key'],
                 'label' => __('fees.'.$fee['key']),
-                'amount' => $fee['amount'],
+                'amount' => Money::format($fee['amount']),
             ], $quote->fees),
-            'premium' => $quote->premium,
+            'premium' => Money::format($quote->premium),
             'currency' => $quote->currency,
             'calculated_at' => $quote->calculatedAt->toIso8601String(),
+            // true when the Insurance Supervisory Authority priced it (official tariff).
+            'official' => $quote->isOfficial(),
         ];
     }
 }

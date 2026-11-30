@@ -77,6 +77,22 @@ return [
         'details_missing' => 'Vehicle details are incomplete. Complete the owner and registration details in Vehicles, then try again.',
     ],
 
+    'regulator' => [
+        'unknown_class' => 'This vehicle class is not in the authority\'s list. Choose the class again.',
+        'tonnage_required' => 'Enter the load in tons for this kind of vehicle.',
+        'unavailable' => 'The Insurance Supervisory Authority\'s system cannot be reached right now. Try again shortly.',
+        'busy' => 'The authority\'s system is busy. Try again in a minute.',
+        'pool_empty' => 'Issuing policies is paused for now. Please contact customer service.',
+        'issuing' => 'Payment received; the policy is being issued by the authority and will be active within minutes.',
+        'retry_started' => 'Issuing was tried again.',
+        'not_issuing' => 'This policy is not being issued.',
+        'unknown_outcome' => 'The authority did not answer the last attempt. Retry to check it before cancelling.',
+        'cancelled' => 'The policy was cancelled at the authority and the amount marked for refund.',
+        'cancel_not_allowed' => 'This policy cannot be cancelled at the authority.',
+        'cancel_grace_over' => 'The authority\'s cancellation window is over (:hours hours after issuing).',
+        'not_linked' => 'The link with the authority is not switched on.',
+    ],
+
     'quote' => [
         'coverage_inactive' => 'The selected coverage type is not available.',
         'missing_factor' => 'No pricing factor is configured for (:factor) with value :value. Please contact customer service.',

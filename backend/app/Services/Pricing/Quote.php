@@ -27,7 +27,16 @@ final readonly class Quote
         public string $premium,
         public string $currency,
         public CarbonImmutable $calculatedAt,
+        /** "tariff" (our pricing table) or "regulator" (the authority's official quote). */
+        public string $source = 'tariff',
+        /** Extra facts kept with the snapshot, e.g. the authority's breakdown. */
+        public array $details = [],
     ) {}
+
+    public function isOfficial(): bool
+    {
+        return $this->source === 'regulator';
+    }
 
     /**
      * Persisted on the policy for audit (pricing factors are admin-editable).
@@ -50,6 +59,7 @@ final readonly class Quote
             'premium' => $this->premium,
             'currency' => $this->currency,
             'calculated_at' => $this->calculatedAt->toIso8601String(),
-        ];
+            'source' => $this->source,
+        ] + $this->details;
     }
 }

@@ -11,9 +11,18 @@ return [
 
     'policy_status' => [
         'PENDING_PAYMENT' => 'Pending payment',
+        'ISSUING' => 'Being issued',
         'ACTIVE' => 'Active',
         'EXPIRED' => 'Expired',
         'CANCELLED' => 'Cancelled',
+    ],
+
+    'regulator_status' => [
+        'pending' => 'Waiting to be sent to the authority',
+        'unknown' => 'Sent, no answer from the authority yet',
+        'failed' => 'Refused by the authority',
+        'issued' => 'Issued by the authority',
+        'cancelled' => 'Cancelled at the authority',
     ],
 
     'payment_method' => [

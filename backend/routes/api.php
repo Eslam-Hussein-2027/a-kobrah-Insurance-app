@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\Admin\PaymentController as AdminPaymentControlle
 use App\Http\Controllers\Api\V1\Admin\PolicyController as AdminPolicyController;
 use App\Http\Controllers\Api\V1\Admin\PolicyPaymentController;
 use App\Http\Controllers\Api\V1\Admin\PricingController;
+use App\Http\Controllers\Api\V1\Admin\RegulatorController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\CatalogController;
 use App\Http\Controllers\Api\V1\CoverageTypeController;
@@ -81,6 +82,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('me/documents', [ProfileController::class, 'uploadDocuments'])->name('me.documents');
 
             Route::get('vehicles/options', [VehicleController::class, 'options'])->name('vehicles.options');
+            Route::get('vehicles/regulator-classes/{typeId}', [VehicleController::class, 'regulatorClasses'])
+                ->where('typeId', '[A-Za-z0-9\-]{1,50}')
+                ->name('vehicles.regulator-classes');
             Route::apiResource('vehicles', VehicleController::class);
 
             Route::post('quotes', [QuoteController::class, 'store'])->name('quotes.store');
@@ -125,6 +129,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('policies/{policy}/confirm-office-payment', [PolicyPaymentController::class, 'confirmOffice'])
                 ->whereNumber('policy')
                 ->name('policies.confirm-office-payment');
+
+            // Insurance Supervisory Authority (LISA): state, pool, and paid policies it has not issued.
+            Route::get('regulator', [RegulatorController::class, 'show'])->name('regulator.show');
+            Route::post('policies/{policy}/regulator/retry', [RegulatorController::class, 'retry'])->whereNumber('policy')->name('policies.regulator.retry');
+            Route::post('policies/{policy}/regulator/refund', [RegulatorController::class, 'refund'])->whereNumber('policy')->name('policies.regulator.refund');
+            Route::post('policies/{policy}/regulator/cancel', [RegulatorController::class, 'cancel'])->whereNumber('policy')->name('policies.regulator.cancel');
 
             Route::get('payments', [AdminPaymentController::class, 'index'])->name('payments.index');
 

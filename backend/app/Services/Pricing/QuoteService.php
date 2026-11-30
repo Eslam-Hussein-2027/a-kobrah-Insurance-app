@@ -10,6 +10,9 @@ use App\Models\CoverageType;
 use App\Models\PricingFactor;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\Regulator\RegulatorMode;
+use App\Services\Regulator\RegulatorPolicyInput;
+use App\Services\Regulator\RegulatorPricing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -22,10 +25,34 @@ use Illuminate\Support\Collection;
  */
 class QuoteService
 {
-    public function __construct(private readonly PolicyFees $fees) {}
+    public function __construct(
+        private readonly PolicyFees $fees,
+        private readonly RegulatorPricing $regulator,
+    ) {}
 
-    public function calculate(Vehicle $vehicle, CoverageType $coverageType): Quote
-    {
+    /**
+     * Premium for one of the customer's vehicles. With the authority linked, the compulsory cover is
+     * priced by the authority for the given period (default: from the earliest start allowed, one term).
+     * $forIssue: the customer is buying now, so their real identity goes into the authority's quote.
+     */
+    public function calculate(
+        Vehicle $vehicle,
+        CoverageType $coverageType,
+        ?CarbonImmutable $start = null,
+        ?CarbonImmutable $end = null,
+        bool $forIssue = false,
+    ): Quote {
+        if ($this->pricedByRegulator($coverageType)) {
+            $start ??= RegulatorPolicyInput::earliestStart();
+            $end ??= $start->addMonthsNoOverflow((int) config('insurance.policy.duration_months'));
+
+            if (! $coverageType->is_active) {
+                throw new BusinessRuleException(__('messages.quote.coverage_inactive'));
+            }
+
+            return $this->regulator->quote($vehicle, $coverageType, $start, $end, $forIssue);
+        }
+
         return $this->price($coverageType, [
             PricingFactorType::VehicleAge->value => $vehicle->ageInYears(),
             PricingFactorType::EngineCc->value => $vehicle->engine_cc,
@@ -43,6 +70,12 @@ class QuoteService
             PricingFactorType::EngineCc->value => $engineCc,
             PricingFactorType::ClaimsHistory->value => $this->ownerClaimsCount($customer->id),
         ]);
+    }
+
+    /** The authority prices the compulsory (third-party) cover; other covers keep our tariff. */
+    public function pricedByRegulator(CoverageType $coverageType): bool
+    {
+        return $coverageType->is_mandatory && RegulatorMode::current()->usesAuthority();
     }
 
     /**

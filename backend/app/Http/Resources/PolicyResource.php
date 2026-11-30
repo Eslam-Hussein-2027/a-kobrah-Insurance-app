@@ -6,6 +6,7 @@ use App\Enums\PolicyStatus;
 use App\Models\Policy;
 use App\Models\PolicyTraveller;
 use App\Services\Policy\PolicyVerificationService;
+use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,13 +20,16 @@ class PolicyResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'policy_no' => $this->policy_no,
+            // The number on the policy the customer holds: the authority's (LISA-…) once it issued it.
+            'policy_no' => $this->displayNumber(),
+            'reference' => $this->policy_no,
+            'official' => $this->isIssuedByRegulator(),
             'product' => $this->product->toArray(),
             'title' => $this->displayName(),
             'status' => $this->status->toArray(),
             'start_date' => $this->start_date->toDateString(),
             'end_date' => $this->end_date->toDateString(),
-            'premium' => $this->premium,
+            'premium' => Money::format($this->premium),
             'currency' => config('insurance.currency'),
             'issued_at' => $this->issued_at?->toIso8601String(),
             'previous_policy_id' => $this->previous_policy_id,
@@ -48,6 +52,8 @@ class PolicyResource extends JsonResource
                 in_array($this->status, [PolicyStatus::Active, PolicyStatus::Expired], true),
                 fn () => app(PolicyVerificationService::class)->url($this->resource),
             ),
+            // Paid, waiting for the authority to issue it (live link).
+            'issuing_message' => $this->when($this->isIssuing(), fn () => __('messages.regulator.issuing'), null),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
