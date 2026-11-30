@@ -47,6 +47,8 @@ Chrome on the same computer: `run-chrome.cmd` (server check, then `flutter run -
 
 Another device on the same Wi-Fi (phone or computer, in its browser): start the server with `php artisan serve --host=0.0.0.0 --port=8000`, then run `run-network.cmd`. It finds this computer's network address, checks the server answers there, and serves the app with `flutter run -d web-server` on port 8080 (`API_BASE_URL=http://<address>:8000/api/v1`); open `http://<address>:8080` on the other device. Windows asks once to allow PHP and Dart through the firewall (private networks).
 
+An Android phone that is not connected to this computer: start the server with `--host=0.0.0.0` as above, then run `build-apk.cmd`. It builds a debug APK (the only build allowed plain `http://` to a LAN server) with `API_BASE_URL=http://<address>:8000/api/v1` and saves it as `alarabia-insurance.apk` in this folder, to send to the phone and install. The phone must be on the same Wi-Fi; rebuild if the computer's address changes.
+
 Real device or production server:
 
 ```bash

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# App file built by build-apk.cmd for testing on other phones.
+/alarabia-insurance.apk
