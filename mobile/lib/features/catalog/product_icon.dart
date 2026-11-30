@@ -11,9 +11,10 @@ IconData productIcon(String key) => switch (key) {
   _ => Icons.shield_outlined,
 };
 
-/// Picture shown on a product's home tile instead of its icon, by product code.
-/// Add a file under assets/images/products/ and a line here to give another product one.
+/// Emoji-style artwork shown on a product's home tile instead of its icon, by product code.
+/// Transparent PNG, drawn whole in the middle of the tile. Add a file under
+/// assets/images/products/ and a line here to give another product one.
 String? productImage(String code) => switch (code) {
-  'motor' => 'assets/images/products/motor.jpg',
+  'motor' => 'assets/images/products/motor.png',
   _ => null,
 };

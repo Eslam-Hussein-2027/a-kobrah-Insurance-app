@@ -374,12 +374,17 @@ class _ProductTile extends StatelessWidget {
           children: [
             AspectRatio(
               aspectRatio: 1,
-              child: image != null
-                  ? Image.asset(image, fit: BoxFit.cover, semanticLabel: product.name)
-                  : ColoredBox(
-                      color: AppColors.navyTint,
-                      child: Icon(productIcon(product.icon), color: AppColors.navy, size: 52),
-                    ),
+              child: ColoredBox(
+                color: AppColors.navyTint,
+                child: image != null
+                    ? Center(
+                        child: FractionallySizedBox(
+                          widthFactor: 0.72,
+                          child: Image.asset(image, fit: BoxFit.contain, semanticLabel: product.name),
+                        ),
+                      )
+                    : Icon(productIcon(product.icon), color: AppColors.navy, size: 52),
+              ),
             ),
             Expanded(
               child: Padding(
