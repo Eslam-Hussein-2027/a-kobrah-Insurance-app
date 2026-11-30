@@ -6,6 +6,7 @@ describe('format', () => {
   it('formats money with Western digits and dinar symbol', () => {
     expect(formatMoney('1452')).toBe('1,452.00 د.ل');
     expect(formatMoney(7865.5)).toBe('7,865.50 د.ل');
+    expect(formatMoney('98.685')).toBe('98.685 د.ل');
     expect(formatMoney('not-a-number')).toBe('0.00 د.ل');
   });
 

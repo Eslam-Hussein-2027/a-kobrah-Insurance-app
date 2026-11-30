@@ -5,7 +5,8 @@ export interface EnumValue<T extends string = string> {
   label: string;
 }
 
-export type PolicyStatus = 'PENDING_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+/** ISSUING: paid, being issued by the Insurance Supervisory Authority (live link). */
+export type PolicyStatus = 'PENDING_PAYMENT' | 'ISSUING' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
 export type PaymentMethod = 'ONLINE' | 'OFFICE';
 
@@ -35,6 +36,13 @@ export interface Vehicle {
   license_purpose: EnumValue | null;
   seats: number | null;
   licensing_authority: EnumValue | null;
+  /** The Insurance Supervisory Authority's class, when the link is on. */
+  regulator_class?: {
+    type: EnumValue;
+    type_number: number;
+    spec: EnumValue;
+    detail: EnumValue | null;
+  } | null;
   details_complete: boolean;
 }
 
@@ -76,6 +84,36 @@ export interface PricingSnapshot {
   price_per_traveller?: string;
   travellers?: number;
   premium: string;
+  /** "regulator": priced by the Insurance Supervisory Authority (official tariff, no base × factors). */
+  source?: 'tariff' | 'regulator';
+}
+
+export type RegulatorStatus = 'pending' | 'unknown' | 'failed' | 'issued' | 'cancelled';
+
+/** A policy's state at the Insurance Supervisory Authority (live link). */
+export interface PolicyRegulator {
+  policy_id: string | null;
+  /** Official printed number, e.g. LISA-YH4P-C5XC-M45R-X2VV. */
+  policy_no: string | null;
+  status: EnumValue<RegulatorStatus> | null;
+  /** The authority's refusal (Arabic) or the last failure. */
+  error: string | null;
+  attempts: number;
+  attempted_at: string | null;
+  can_retry: boolean;
+  can_refund: boolean;
+  can_cancel: boolean;
+  cancellable_until: string | null;
+}
+
+/** GET /admin/regulator */
+export interface RegulatorState {
+  mode: 'off' | 'inquiry' | 'live';
+  live_blocked_by_test_payments: boolean;
+  configured: boolean;
+  pool: { total: number; used: number; unused: number; active: number; cancelled: number } | null;
+  low_pool: boolean;
+  issuing: { total: number; failed: number; unknown: number };
 }
 
 export type ProductCode = 'motor' | 'travel' | 'orange_card' | 'foreign_workers' | 'medical_liability' | 'marine_cargo';
@@ -112,6 +150,8 @@ export interface AdminPolicy {
   travel?: TravelInfo | null;
   payments?: Payment[];
   pricing_snapshot?: PricingSnapshot | null;
+  /** Null unless the policy went to the Insurance Supervisory Authority. */
+  regulator?: PolicyRegulator | null;
   /** Same signed link as the QR printed on the policy (issued policies only). */
   verification_url?: string;
   created_at: string;

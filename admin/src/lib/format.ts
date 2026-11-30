@@ -1,11 +1,14 @@
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
-/** "1452.5" → "1,452.50 د.ل" (Western digits, as used across the platform). */
+/**
+ * "1452.5" → "1,452.50 د.ل" (Western digits, as used across the platform).
+ * Three decimals when there are dirhams: the authority's totals are exact ("98.685" → "98.685 د.ل").
+ */
 export function formatMoney(amount: string | number, currency = 'د.ل'): string {
   const value = Number(amount);
   const formatted = (Number.isFinite(value) ? value : 0).toLocaleString('en-US', {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 3,
   });
   return `${formatted} ${currency}`;
 }

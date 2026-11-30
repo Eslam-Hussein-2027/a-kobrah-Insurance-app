@@ -12,6 +12,7 @@ import type { AdminPolicy } from '../lib/types';
 const TABS = [
   { value: '', label: 'الكل' },
   { value: 'PENDING_PAYMENT', label: 'بانتظار الدفع' },
+  { value: 'ISSUING', label: 'قيد الإصدار' },
   { value: 'ACTIVE', label: 'سارية' },
   { value: 'EXPIRED', label: 'منتهية' },
   { value: 'CANCELLED', label: 'ملغاة' },

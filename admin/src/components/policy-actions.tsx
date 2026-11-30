@@ -111,3 +111,113 @@ export function CancelPolicyButton({ policy }: { policy: AdminPolicy }) {
     </>
   );
 }
+
+/** The authority did not issue a paid policy yet: send it again (after fixing what it refused). */
+export function RegulatorRetryButton({ policy }: { policy: AdminPolicy }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: () => api<AdminPolicy>(`/admin/policies/${policy.id}/regulator/retry`, { method: 'POST' }),
+    onSuccess: (res) => {
+      const issued = res.data.status.value === 'ACTIVE';
+      toast(issued ? 'صدرت الوثيقة من الهيئة' : (res.data.regulator?.error ?? res.message ?? 'تمت المحاولة'), issued ? undefined : 'error');
+      void queryClient.invalidateQueries();
+    },
+    onError: (e: ApiError) => toast(e.message, 'error'),
+  });
+
+  return (
+    <Button loading={mutation.isPending} onClick={() => mutation.mutate()}>
+      إعادة الإرسال للهيئة
+    </Button>
+  );
+}
+
+/** Give up on a paid policy the authority refused: cancelled here, payment marked for refund. */
+export function RegulatorRefundButton({ policy }: { policy: AdminPolicy }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: () => api<AdminPolicy>(`/admin/policies/${policy.id}/regulator/refund`, { method: 'POST' }),
+    onSuccess: (res) => {
+      toast(res.message ?? 'تم الإلغاء');
+      setOpen(false);
+      void queryClient.invalidateQueries();
+    },
+    onError: (e: ApiError) => toast(e.message, 'error'),
+  });
+
+  return (
+    <>
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        إلغاء واسترداد المبلغ
+      </Button>
+      <Modal open={open} title="إلغاء واسترداد المبلغ" onClose={() => setOpen(false)}>
+        <p className="text-sm">
+          لم تُصدر الهيئة الوثيقة <span className="ltr font-bold">{policy.policy_no}</span>. ستُلغى هنا ويُسجَّل المبلغ{' '}
+          <span className="whitespace-nowrap font-bold text-navy">{formatMoney(policy.premium)}</span> للاسترداد للعميل.
+        </p>
+        <div className="mt-6 flex gap-3">
+          <Button variant="danger" loading={mutation.isPending} onClick={() => mutation.mutate()} className="flex-1">
+            نعم، إلغاء وتسجيل الاسترداد
+          </Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            تراجع
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+/** Cancel an issued policy at the authority (within 24 hours of issuing); the code stays used. */
+export function RegulatorCancelButton({ policy }: { policy: AdminPolicy }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      api<AdminPolicy>(`/admin/policies/${policy.id}/regulator/cancel`, { method: 'POST', body: { reason: reason.trim() } }),
+    onSuccess: (res) => {
+      toast(res.message ?? 'تم الإلغاء');
+      setOpen(false);
+      setReason('');
+      void queryClient.invalidateQueries();
+    },
+    onError: (e: ApiError) => toast(e.message, 'error'),
+  });
+
+  return (
+    <>
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        إلغاء لدى الهيئة
+      </Button>
+      <Modal open={open} title="إلغاء الوثيقة لدى الهيئة" onClose={() => setOpen(false)}>
+        <p className="text-sm">
+          تُلغى الوثيقة <span className="ltr font-bold">{policy.regulator?.policy_no}</span> في منظومة الهيئة، ويبقى رمزها مستهلكًا من
+          رصيد الشركة، ويُسجَّل المبلغ للاسترداد. لا يمكن التراجع.
+        </p>
+        <Input className="mt-4" label="سبب الإلغاء" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+        <div className="mt-6 flex gap-3">
+          <Button
+            variant="danger"
+            loading={mutation.isPending}
+            disabled={reason.trim() === ''}
+            onClick={() => mutation.mutate()}
+            className="flex-1"
+          >
+            تأكيد الإلغاء
+          </Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            تراجع
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}

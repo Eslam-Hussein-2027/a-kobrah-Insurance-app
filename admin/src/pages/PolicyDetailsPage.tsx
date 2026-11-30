@@ -1,10 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router';
-import { CancelPolicyButton, ConfirmPaymentButton, PrintPolicyButton } from '../components/policy-actions';
+import {
+  CancelPolicyButton,
+  ConfirmPaymentButton,
+  PrintPolicyButton,
+  RegulatorCancelButton,
+  RegulatorRefundButton,
+  RegulatorRetryButton,
+} from '../components/policy-actions';
 import { Badge, Card, EmptyState, ErrorState, Field, Loading, PageHeader, StatusBadge, Table, Td } from '../components/ui';
 import { api } from '../lib/api';
 import { failureReasonLabel, formatDate, formatDateTime, formatMoney } from '../lib/format';
-import type { AdminPolicy } from '../lib/types';
+import type { AdminPolicy, PolicyRegulator } from '../lib/types';
 
 /** Charges on a compulsory motor policy (backend config/insurance.php → policy.fees). */
 const FEE_LABELS: Record<string, string> = {
@@ -31,11 +38,14 @@ export function PolicyDetailsPage() {
   if (query.isError) return <ErrorState message={query.error.message} onRetry={() => query.refetch()} />;
   const p = query.data;
   const isPending = p.status.value === 'PENDING_PAYMENT';
+  const regulator = p.regulator;
+  const official = p.pricing_snapshot?.source === 'regulator';
 
   return (
     <>
       <PageHeader
-        title={`الوثيقة ${p.policy_no}`}
+        title={`الوثيقة ${regulator?.policy_no ?? p.policy_no}`}
+        subtitle={regulator?.policy_no ? `الرقم المرجعي لدى الشركة: ${p.policy_no}` : undefined}
         actions={
           <div className="flex flex-wrap gap-2">
             {isPending && <ConfirmPaymentButton policy={p} />}
@@ -51,9 +61,14 @@ export function PolicyDetailsPage() {
               </a>
             )}
             {isPending && <CancelPolicyButton policy={p} />}
+            {regulator?.can_retry && <RegulatorRetryButton policy={p} />}
+            {regulator?.can_refund && <RegulatorRefundButton policy={p} />}
+            {regulator?.can_cancel && <RegulatorCancelButton policy={p} />}
           </div>
         }
       />
+
+      {regulator && <RegulatorCard regulator={regulator} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="بيانات الوثيقة">
@@ -135,6 +150,13 @@ export function PolicyDetailsPage() {
                 <Field label="عدد الركاب">{p.vehicle.seats ?? '—'}</Field>
                 {p.vehicle.payload_tons && <Field label="الحمولة">{p.vehicle.payload_tons} طن</Field>}
                 <Field label="جهة الترخيص">{p.vehicle.licensing_authority?.label ?? '—'}</Field>
+                {p.vehicle.regulator_class && (
+                  <Field label="تصنيف الهيئة">
+                    {[p.vehicle.regulator_class.type.label, p.vehicle.regulator_class.spec.label, p.vehicle.regulator_class.detail?.label]
+                      .filter(Boolean)
+                      .join(' ← ')}
+                  </Field>
+                )}
               </>
             )}
           </Card>
@@ -174,14 +196,20 @@ export function PolicyDetailsPage() {
             </>
           ) : p.pricing_snapshot ? (
             <>
-              <Field label="السعر الأساسي">
-                <span className="whitespace-nowrap">{formatMoney(p.pricing_snapshot.base_price ?? '0')}</span>
-              </Field>
-              {p.pricing_snapshot.factors?.map((f) => (
-                <Field key={f.type} label={`${FACTOR_LABELS[f.type] ?? f.type} (${f.input})`}>
-                  <span className="ltr">× {f.multiplier}</span>
-                </Field>
-              ))}
+              {official ? (
+                <p className="mb-3 text-sm text-muted">حسب تعرفة هيئة الإشراف على التأمين (القرار 126/2022).</p>
+              ) : (
+                <>
+                  <Field label="السعر الأساسي">
+                    <span className="whitespace-nowrap">{formatMoney(p.pricing_snapshot.base_price ?? '0')}</span>
+                  </Field>
+                  {p.pricing_snapshot.factors?.map((f) => (
+                    <Field key={f.type} label={`${FACTOR_LABELS[f.type] ?? f.type} (${f.input})`}>
+                      <span className="ltr">× {f.multiplier}</span>
+                    </Field>
+                  ))}
+                </>
+              )}
               {p.pricing_snapshot.net_premium && (
                 <Field label="صافي القسط">
                   <span className="whitespace-nowrap">{formatMoney(p.pricing_snapshot.net_premium)}</span>
@@ -229,5 +257,54 @@ export function PolicyDetailsPage() {
         </Card>
       </div>
     </>
+  );
+}
+
+const REGULATOR_TONES: Record<string, 'ok' | 'warn' | 'bad' | 'muted' | 'brand'> = {
+  issued: 'ok',
+  pending: 'brand',
+  unknown: 'warn',
+  failed: 'bad',
+  cancelled: 'muted',
+};
+
+/** The policy at the Insurance Supervisory Authority: official number, state, and its last answer. */
+function RegulatorCard({ regulator }: { regulator: PolicyRegulator }) {
+  return (
+    <Card title="هيئة الإشراف على التأمين" className="mb-6">
+      <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="الحالة لدى الهيئة">
+          {regulator.status ? <Badge tone={REGULATOR_TONES[regulator.status.value] ?? 'muted'}>{regulator.status.label}</Badge> : '—'}
+        </Field>
+        <Field label="رقم الوثيقة الرسمي">
+          <span className="ltr font-bold">{regulator.policy_no ?? '—'}</span>
+        </Field>
+        <Field label="محاولات الإرسال">
+          <span className="ltr">{regulator.attempts}</span>
+          {regulator.attempted_at && (
+            <span className="text-xs text-muted">
+              {' '}
+              · آخرها <span className="ltr">{formatDateTime(regulator.attempted_at)}</span>
+            </span>
+          )}
+        </Field>
+        {regulator.cancellable_until && (
+          <Field label="يمكن الإلغاء لدى الهيئة حتى">
+            <span className="ltr">{formatDateTime(regulator.cancellable_until)}</span>
+          </Field>
+        )}
+      </div>
+      {regulator.error && (
+        <p className="mt-3 rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">
+          <span className="font-bold">رد الهيئة: </span>
+          {regulator.error}
+        </p>
+      )}
+      {regulator.status?.value === 'unknown' && (
+        <p className="mt-3 text-sm text-muted">
+          لم يصل رد الهيئة على آخر محاولة. «إعادة الإرسال» تتحقق أولًا إن كانت الوثيقة صدرت هناك، ثم ترسلها إن لم تصدر.
+        </p>
+      )}
+    </Card>
   );
 }

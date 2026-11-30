@@ -5,7 +5,7 @@ import { Card, EmptyState, ErrorState, Loading, PageHeader, Table, Td } from '..
 import { api } from '../lib/api';
 import { formatDate, formatMoney, monthName } from '../lib/format';
 import { useOfferedProducts } from '../lib/products';
-import type { AdminPolicy, Stats } from '../lib/types';
+import type { AdminPolicy, RegulatorState, Stats } from '../lib/types';
 
 function StatCard({ label, value, hint, tone = 'navy' }: { label: string; value: string | number; hint?: string; tone?: 'navy' | 'warn' | 'ok' | 'bad' }) {
   const colors = { navy: 'text-navy', warn: 'text-warn', ok: 'text-ok', bad: 'text-bad' };
@@ -48,6 +48,10 @@ export function OverviewPage() {
     queryFn: () => api<AdminPolicy[]>('/admin/policies', { query: { status: 'PENDING_PAYMENT' } }),
   });
   const { instant, onRequest } = useOfferedProducts();
+  const regulator = useQuery({
+    queryKey: ['regulator'],
+    queryFn: () => api<RegulatorState>('/admin/regulator').then((r) => r.data),
+  });
 
   if (stats.isPending) return <Loading />;
   if (stats.isError) return <ErrorState message={stats.error.message} onRetry={() => stats.refetch()} />;
@@ -56,6 +60,8 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader title="الرئيسية" subtitle="نظرة عامة على الوثائق والإيرادات" />
+
+      {regulator.data && regulator.data.mode !== 'off' && <RegulatorPanel state={regulator.data} />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="الوثائق السارية" value={s.policies.active} hint={`صدرت هذا الشهر: ${s.policies.issued_this_month}`} tone="ok" />
@@ -126,5 +132,43 @@ export function OverviewPage() {
         </Card>
       </div>
     </>
+  );
+}
+
+const MODE_LABELS: Record<RegulatorState['mode'], string> = {
+  off: 'غير مفعّل',
+  inquiry: 'أسعار وتصنيفات رسمية — الإصدار من الشركة (تجربة)',
+  live: 'الإصدار من منظومة الهيئة',
+};
+
+/** The link with the Insurance Supervisory Authority: mode, the company's pool of codes, policies waiting. */
+function RegulatorPanel({ state }: { state: RegulatorState }) {
+  return (
+    <Card title="الربط مع هيئة الإشراف على التأمين" className="mb-6">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="وضع الربط" value={state.mode === 'live' ? 'مباشر' : 'تجريبي'} hint={MODE_LABELS[state.mode]} />
+        <StatCard
+          label="الرموز المتاحة"
+          value={state.pool ? state.pool.unused.toLocaleString('en-US') : '—'}
+          hint={state.pool ? `من ${state.pool.total.toLocaleString('en-US')} · مستخدمة ${state.pool.used.toLocaleString('en-US')}` : 'تعذّر الاتصال بالهيئة'}
+          tone={state.low_pool ? 'bad' : 'ok'}
+        />
+        <Link to="/policies?status=ISSUING" className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          <StatCard
+            label="مدفوعة بانتظار الإصدار"
+            value={state.issuing.total}
+            hint={state.issuing.failed > 0 ? `رفضتها الهيئة: ${state.issuing.failed}` : undefined}
+            tone={state.issuing.failed > 0 ? 'bad' : state.issuing.total > 0 ? 'warn' : 'navy'}
+          />
+        </Link>
+        <StatCard label="مفتاح الربط (API)" value={state.configured ? 'مضبوط' : 'غير مضبوط'} tone={state.configured ? 'ok' : 'bad'} />
+      </div>
+      {state.low_pool && <p className="mt-4 text-sm font-bold text-bad">رصيد رموز الوثائق منخفض: اطلب تخصيص رموز إضافية من الهيئة.</p>}
+      {state.live_blocked_by_test_payments && (
+        <p className="mt-4 text-sm font-bold text-bad">
+          الدفع في وضع التجربة: لا تُرسل الوثائق للهيئة حتى يُفعّل الدفع الحقيقي (DPAY_SANDBOX=false).
+        </p>
+      )}
+    </Card>
   );
 }

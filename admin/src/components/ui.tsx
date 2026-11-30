@@ -93,6 +93,7 @@ const STATUS_TONES: Record<string, Tone> = {
   ACTIVE: 'ok',
   PAID: 'ok',
   PENDING_PAYMENT: 'warn',
+  ISSUING: 'brand',
   PENDING: 'warn',
   CANCELLED: 'bad',
   FAILED: 'bad',
