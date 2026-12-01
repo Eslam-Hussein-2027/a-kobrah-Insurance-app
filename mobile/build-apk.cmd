@@ -39,7 +39,8 @@ echo     and open it there to install.
 echo     The phone must be on the same Wi-Fi as this computer.
 echo   ==========================================================
 echo.
-explorer /select,"%OUT%"
+rem Full path: some PATH settings leave out the Windows folder.
+"%SystemRoot%\explorer.exe" /select,"%OUT%"
 pause
 goto :eof
 
