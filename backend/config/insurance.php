@@ -108,6 +108,10 @@ return [
         // driver in production; set to false only until one is connected.
         'verify_phone_on_register' => (bool) env('AUTH_VERIFY_PHONE', true),
         'password_min_length' => 6,
+        // Sign-in tokens expire: staff (dashboard) every working day, customers (app) after months
+        // without signing in again. A stolen token stops working on its own.
+        'staff_token_hours' => (int) env('AUTH_STAFF_TOKEN_HOURS', 12),
+        'customer_token_days' => (int) env('AUTH_CUSTOMER_TOKEN_DAYS', 90),
     ],
 
     'sms' => [

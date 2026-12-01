@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use App\Http\Responses\ApiResponse;
+use App\Support\SecurityLog;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -10,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Exceptions\UnauthorizedException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -38,7 +40,10 @@ final class ApiExceptionRenderer
 
             $e instanceof AuthenticationException => ApiResponse::error(__('messages.errors.unauthenticated'), 401),
 
-            $e instanceof InvalidSignatureException => ApiResponse::error(__('messages.errors.invalid_signature'), 403),
+            $e instanceof InvalidSignatureException => self::logged(
+                'request.bad_signature',
+                ApiResponse::error(__('messages.errors.invalid_signature'), 403),
+            ),
 
             $e instanceof HttpExceptionInterface => self::renderHttpException($e),
 
@@ -61,7 +66,21 @@ final class ApiExceptionRenderer
             default => $e->getMessage() !== '' ? $e->getMessage() : __('messages.errors.server_error'),
         };
 
+        // Repeated sign-in guesses, scraping, or a customer probing the dashboard's endpoints.
+        if ($status === 429) {
+            SecurityLog::warning('request.rate_limited');
+        } elseif ($e instanceof UnauthorizedException) {
+            SecurityLog::warning('request.wrong_role');
+        }
+
         return ApiResponse::error($message, $status, headers: $e->getHeaders());
+    }
+
+    private static function logged(string $event, JsonResponse $response): JsonResponse
+    {
+        SecurityLog::warning($event);
+
+        return $response;
     }
 
     private static function renderServerError(Throwable $e): JsonResponse

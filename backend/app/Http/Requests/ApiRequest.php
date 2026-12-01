@@ -57,6 +57,8 @@ abstract class ApiRequest extends FormRequest
             'image',
             'mimes:'.implode(',', config('insurance.uploads.image_mimes')),
             'max:'.config('insurance.uploads.image_max_kb'),
+            // Reading the dimensions decodes the image itself: a disguised file fails here too.
+            'dimensions:min_width=200,min_height=200,max_width=12000,max_height=12000',
         ];
     }
 }

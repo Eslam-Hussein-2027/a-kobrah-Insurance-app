@@ -68,11 +68,16 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by('auth:'.$request->ip()));
 
-        // Password guessing: per phone and per IP. (SMS codes are limited inside OtpService.)
+        // Password guessing: per phone (a burst and a daily-ish cap) and per IP. Customer and staff
+        // sign-in share it. (SMS codes are limited inside OtpService.)
         RateLimiter::for('login', fn (Request $request) => [
             Limit::perMinute(5)->by('login:phone:'.PhoneNumber::normalize((string) $request->input('phone'))),
+            Limit::perHour(20)->by('login:phone-hour:'.PhoneNumber::normalize((string) $request->input('phone'))),
             Limit::perMinute(20)->by('login:ip:'.$request->ip()),
         ]);
+
+        // Public, unauthenticated reads (catalog, company details) and signed file links.
+        RateLimiter::for('public', fn (Request $request) => Limit::perMinute(120)->by('public:'.$request->ip()));
 
         RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(120)->by('webhook:'.$request->ip()));
 

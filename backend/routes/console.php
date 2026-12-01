@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Paid policies the authority has not issued yet (live link): try again.
 Schedule::command('regulator:issue-pending')->everyFiveMinutes()->withoutOverlapping();
+
+// Expired sign-in tokens (staff after a working day, customers after months) are removed daily.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();

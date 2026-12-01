@@ -73,6 +73,16 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Security events (failed sign-ins, blocked requests, admin actions), kept 90 days in
+        // storage/logs/security-YYYY-MM-DD.log. Phone numbers are masked; no passwords or tokens.
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => 'info',
+            'days' => (int) env('LOG_SECURITY_DAYS', 90),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

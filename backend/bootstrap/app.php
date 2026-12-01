@@ -4,6 +4,7 @@ use App\Exceptions\ApiExceptionRenderer;
 use App\Exceptions\BusinessRuleException;
 use App\Http\Middleware\EnsureProductOffered;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Browser protections on every response (API and the few web pages).
+        $middleware->append(SecurityHeaders::class);
+
         $middleware->api(prepend: [
             ForceJsonResponse::class,
             SetLocale::class,

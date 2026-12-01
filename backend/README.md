@@ -332,6 +332,28 @@ raw session is kept in `payments.gateway_payload`.
 `PaymentGatewayManager::GATEWAYS` and `config/payments.php`, then set `PAYMENT_GATEWAY` and its webhook URL
 `https://<api-host>/api/v1/payments/webhook/<name>`.
 
+## Security
+
+Run `php artisan security:check` on the server before going live and after every `.env` change: it fails on
+anything unsafe (debug on, test payments, fixed SMS code, missing keys, open CORS, insecure cookies, weak DB user…).
+
+| Protection | Where |
+|------------|-------|
+| Passwords | bcrypt, 12 rounds (`BCRYPT_ROUNDS`); old hashes upgraded at sign-in; unknown phones cost a hash check too (no timing leak) |
+| Sign-in tokens | Sanctum, expire: staff 12 h (`AUTH_STAFF_TOKEN_HOURS`), customers 90 days (`AUTH_CUSTOMER_TOKEN_DAYS`); revoked on password change/reset and when an account is blocked; expired ones pruned daily |
+| Guessing | `login` limiter for customers and staff: 5/min and 20/hour per phone, 20/min per IP; SMS codes limited in `OtpService` (5 min, 5 tries, single use, stored as HMAC) |
+| Other limits | `public` 120/min per IP (catalog, signed files), `api` 60/min per user, payment codes 5/min, verification 10/min, webhooks 120/min |
+| Admin | every `/admin/*` route needs `auth:sanctum` + `role:admin` (tested); every change is written to the audit log (`LogAdminActions`) |
+| Monitoring | `storage/logs/security-*.log` (90 days): failed and blocked sign-ins, rate-limited requests, wrong-role access, bad signatures, staff sign-ins, password changes, admin actions. Phones masked; no passwords, codes or tokens |
+| Headers | `SecurityHeaders` on every response: nosniff, `X-Frame-Options: DENY`, referrer and permissions policies, HSTS over HTTPS, CSP (JSON loads nothing; web pages run no scripts), `no-store` on signed-in answers; `X-Powered-By` removed |
+| CORS | `config/cors.php`: only `CORS_ALLOWED_ORIGINS` in production (localhost / LAN only during local development); no credentials |
+| CSRF / cookies | the API uses Bearer tokens, not cookies; the web forms use Laravel's CSRF tokens; cookies HttpOnly, SameSite=Lax, encrypted, HTTPS-only in production |
+| Uploads | images: type read from the content, decoded (dimensions), 5 MB max, SVG refused; request documents: jpg/png/webp/pdf; private disk, random names, temporary signed links |
+| Errors | no internal details in API errors unless `APP_DEBUG=true` |
+| Dashboard | production build has a Content-Security-Policy (scripts from the site only, API as the only other origin) and no source maps. Host it with `X-Frame-Options: DENY` and HSTS |
+
+`tests/Feature/SecurityTest.php` checks each of these.
+
 ## Admin dashboard
 
 Staff sign in at `POST /auth/staff/login` with phone + password (the demo admin is `0910000001` / `password`, seeded outside production).

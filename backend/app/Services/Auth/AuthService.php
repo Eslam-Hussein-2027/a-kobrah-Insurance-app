@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Support\SecurityLog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,12 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthService
 {
+    /**
+     * Checked against when the phone is unknown, so a wrong number takes as long as a wrong password
+     * (the response time does not reveal who has an account). Bcrypt hash of a random string.
+     */
+    private const DUMMY_HASH = '$2y$12$YQot8xvmpZCVtgnjyOzFgOC9kST.SkUhWKjH22c31jy5CeeJhgIYS';
+
     public function __construct(private readonly OtpService $otp) {}
 
     public function phoneVerificationRequired(): bool
@@ -74,6 +81,8 @@ class AuthService
         $user = User::query()->where('phone', $phone)->where('role', UserRole::Customer)->first();
 
         if (! $this->passwordMatches($user, $password)) {
+            SecurityLog::warning('login.failed', ['phone' => SecurityLog::maskPhone($phone), 'known' => $user !== null]);
+
             throw ValidationException::withMessages(['phone' => __('messages.auth.invalid_credentials')]);
         }
 
@@ -118,6 +127,7 @@ class AuthService
 
         $user->forceFill(['password' => $password, 'phone_verified_at' => now()])->save();
         $user->tokens()->delete();
+        SecurityLog::info('password.reset', ['user_id' => $user->id]);
 
         return ['token' => $this->issueToken($user, $deviceName), 'user' => $user];
     }
@@ -130,6 +140,7 @@ class AuthService
         }
 
         $user->forceFill(['password' => $newPassword])->save();
+        SecurityLog::info('password.changed', ['user_id' => $user->id]);
 
         $current = $user->currentAccessToken();
         $user->tokens()->when($current !== null, fn ($query) => $query->whereKeyNot($current->getKey()))->delete();
@@ -145,10 +156,13 @@ class AuthService
         $user = User::query()->where('phone', $phone)->where('role', '!=', UserRole::Customer)->first();
 
         if (! $this->passwordMatches($user, $password)) {
+            SecurityLog::warning('staff_login.failed', ['phone' => SecurityLog::maskPhone($phone), 'known' => $user !== null]);
+
             throw ValidationException::withMessages(['phone' => __('messages.auth.invalid_credentials')]);
         }
 
         $this->ensureActive($user);
+        SecurityLog::info('staff_login.succeeded', ['user_id' => $user->id, 'role' => $user->role->value]);
 
         return ['token' => $this->issueToken($user, $deviceName), 'user' => $user];
     }
@@ -158,12 +172,25 @@ class AuthService
         $user->currentAccessToken()?->delete();
     }
 
-    /** @phpstan-assert-if-true User $user */
+    /**
+     * Always runs one hash check (against a dummy hash for unknown users) so timing reveals nothing.
+     * Hashes made with older settings are upgraded on a successful check.
+     *
+     * @phpstan-assert-if-true User $user
+     */
     private function passwordMatches(?User $user, string $password): bool
     {
-        return $user !== null
-            && $user->getAuthPassword() !== null
-            && Hash::check($password, $user->getAuthPassword());
+        $hash = $user?->getAuthPassword();
+
+        if (! Hash::check($password, $hash ?? self::DUMMY_HASH) || $user === null || $hash === null) {
+            return false;
+        }
+
+        if (Hash::needsRehash($hash)) {
+            $user->forceFill(['password' => $password])->save();
+        }
+
+        return true;
     }
 
     private function verifyCode(string $phone, string $code): void
@@ -173,14 +200,21 @@ class AuthService
         }
     }
 
+    /** Staff tokens last a working day, customer tokens a few months (config insurance.auth). */
     private function issueToken(User $user, string $deviceName): string
     {
-        return $user->createToken($deviceName)->plainTextToken;
+        $expiresAt = $user->role === UserRole::Customer
+            ? now()->addDays(max(1, (int) config('insurance.auth.customer_token_days')))
+            : now()->addHours(max(1, (int) config('insurance.auth.staff_token_hours')));
+
+        return $user->createToken($deviceName, ['*'], $expiresAt)->plainTextToken;
     }
 
     private function ensureActive(User $user): void
     {
         if (! $user->is_active) {
+            SecurityLog::warning('login.blocked_account', ['user_id' => $user->id]);
+
             throw ValidationException::withMessages(['phone' => __('messages.auth.account_disabled')]);
         }
     }

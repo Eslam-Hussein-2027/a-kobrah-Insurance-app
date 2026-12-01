@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\QuoteController;
 use App\Http\Controllers\Api\V1\TravelController;
 use App\Http\Controllers\Api\V1\VehicleController;
+use App\Http\Middleware\LogAdminActions;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,12 +44,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('password/forgot', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth')->name('password.forgot');
         Route::post('password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth')->name('password.reset');
         // Dashboard login (admin / surveyor / workshop).
-        Route::post('staff/login', [AuthController::class, 'staffLogin'])->middleware('throttle:auth')->name('staff.login');
+        Route::post('staff/login', [AuthController::class, 'staffLogin'])->middleware('throttle:login')->name('staff.login');
     });
 
-    Route::get('coverage-types', [CoverageTypeController::class, 'index'])->name('coverage-types.index');
-    Route::get('products', [CatalogController::class, 'products'])->name('products.index');
-    Route::get('company', [CatalogController::class, 'company'])->name('company.show');
+    Route::middleware('throttle:public')->group(function () {
+        Route::get('coverage-types', [CoverageTypeController::class, 'index'])->name('coverage-types.index');
+        Route::get('products', [CatalogController::class, 'products'])->name('products.index');
+        Route::get('company', [CatalogController::class, 'company'])->name('company.show');
+    });
 
     Route::get('policies/verify', PolicyVerificationController::class)
         ->middleware('throttle:policy-verification')
@@ -62,10 +65,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // Private files: access is granted by the temporary URL signature.
     Route::get('files/users/{user}/{type}', [FileController::class, 'userDocument'])
         ->whereIn('type', UserDocumentType::values())
-        ->middleware('signed')
+        ->middleware(['signed', 'throttle:public'])
         ->name('files.user-document');
     Route::get('files/requests/{document}', [FileController::class, 'requestDocument'])
-        ->middleware('signed')
+        ->middleware(['signed', 'throttle:public'])
         ->name('files.request-document');
 
     // ------------------------------------------------------------ Authenticated
@@ -119,7 +122,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         });
 
         // Admin dashboard
-        Route::prefix('admin')->name('admin.')->middleware('role:'.UserRole::Admin->value)->group(function () {
+        Route::prefix('admin')->name('admin.')->middleware(['role:'.UserRole::Admin->value, LogAdminActions::class])->group(function () {
             Route::get('stats', DashboardController::class)->name('stats');
 
             Route::get('policies', [AdminPolicyController::class, 'index'])->name('policies.index');

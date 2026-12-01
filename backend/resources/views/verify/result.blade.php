@@ -4,10 +4,10 @@
 
 @php
     $view = match ($status ?? null) {
-        \App\Services\Policy\PolicyVerificationService::VALID => ['tone' => 'ok', 'icon' => '&#10003;', 'title' => 'الوثيقة سارية'],
+        \App\Services\Policy\PolicyVerificationService::VALID => ['tone' => 'ok', 'icon' => '✓', 'title' => 'الوثيقة سارية'],
         \App\Services\Policy\PolicyVerificationService::EXPIRED => ['tone' => 'wait', 'icon' => '!', 'title' => 'الوثيقة منتهية'],
-        \App\Services\Policy\PolicyVerificationService::CANCELLED => ['tone' => 'bad', 'icon' => '&#10005;', 'title' => 'الوثيقة ملغاة'],
-        \App\Services\Policy\PolicyVerificationService::NOT_ACTIVE => ['tone' => 'muted', 'icon' => '&#8230;', 'title' => 'الوثيقة غير مفعّلة'],
+        \App\Services\Policy\PolicyVerificationService::CANCELLED => ['tone' => 'bad', 'icon' => '✕', 'title' => 'الوثيقة ملغاة'],
+        \App\Services\Policy\PolicyVerificationService::NOT_ACTIVE => ['tone' => 'muted', 'icon' => '…', 'title' => 'الوثيقة غير مفعّلة'],
         default => null,
     };
 @endphp
@@ -22,7 +22,7 @@
             <p>تأكد من رقم الوثيقة ورقم اللوحة وحاول مرة أخرى.</p>
         @endif
     @else
-        <div class="icon {{ $view['tone'] }}">{!! $view['icon'] !!}</div>
+        <div class="icon {{ $view['tone'] }}">{{ $view['icon'] }}</div>
         <div class="status {{ $view['tone'] }}">{{ $view['title'] }}</div>
         <p class="checked-at">تم التحقق بتاريخ <span class="ltr">{{ now()->format('Y-m-d H:i') }}</span></p>
 
