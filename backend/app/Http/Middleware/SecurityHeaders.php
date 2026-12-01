@@ -30,12 +30,13 @@ class SecurityHeaders
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
-        $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         $headers->remove('X-Powered-By');
         header_remove('X-Powered-By');
 
+        // Browsers honour these only over HTTPS (and warn about them on plain http).
         if ($request->isSecure()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         }
 
         $type = (string) $headers->get('Content-Type');

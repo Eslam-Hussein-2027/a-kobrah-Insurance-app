@@ -237,6 +237,7 @@ class SecurityTest extends TestCase
 
         $this->assertStringContainsString("script-src 'none'", (string) $page->headers->get('Content-Security-Policy'));
         $page->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        $page->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
     }
 
     public function test_signed_in_answers_are_never_cached(): void
@@ -360,6 +361,12 @@ class SecurityTest extends TestCase
         }
 
         $this->getJson('/api/v1/products')->assertTooManyRequests()->assertHeader('Retry-After');
+    }
+
+    public function test_the_app_download_page_exists_only_during_local_development(): void
+    {
+        $this->get('/app')->assertNotFound();
+        $this->get('/app/download')->assertNotFound();
     }
 
     // ------------------------------------------------------------------ 20. Debug

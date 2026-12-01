@@ -34,13 +34,13 @@ echo     Done. The app file is ready:
 echo.
 echo         %OUT%
 echo.
-echo     Send it to the phone (WhatsApp, cable or Google Drive)
-echo     and open it there to install.
+echo     No need to send it: on this computer a page with a QR code
+echo     opens now. Scan it with the phone's camera to download.
+echo         http://%IP%:8000/app
 echo     The phone must be on the same Wi-Fi as this computer.
 echo   ==========================================================
 echo.
-rem Full path: some PATH settings leave out the Windows folder.
-"%SystemRoot%\explorer.exe" /select,"%OUT%"
+start "" "http://%IP%:8000/app"
 pause
 goto :eof
 

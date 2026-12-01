@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Web\AppDownloadController;
 use App\Http\Controllers\Web\PaymentPageController;
 use App\Http\Controllers\Web\PublicVerificationController;
 use Illuminate\Support\Facades\Route;
@@ -26,3 +27,9 @@ Route::get('verify/{policyNo}/{token}', [PublicVerificationController::class, 'q
     ->where(['policyNo' => 'POL-[0-9]{4}-[0-9]{6}', 'token' => '[a-f0-9]{20}'])
     ->middleware('throttle:qr-verification')
     ->name('verify.qr');
+
+// Local development only: give the Android test build to a phone on the same Wi-Fi (QR code).
+if (app()->environment('local')) {
+    Route::get('app', [AppDownloadController::class, 'show'])->name('app.download.page');
+    Route::get('app/download', [AppDownloadController::class, 'download'])->name('app.download');
+}
