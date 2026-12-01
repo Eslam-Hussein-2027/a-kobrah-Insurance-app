@@ -44,6 +44,7 @@ class SecurityCheck extends Command
         $this->must(! config('insurance.sms.resala.test'), 'SMS test mode off', 'RESALA_TEST must be false');
         $this->must(filled(config('insurance.sms.resala.api_key')), 'Resala key set', 'RESALA_API_KEY is empty');
         $this->must((int) config('insurance.auth.staff_token_hours') <= 24, 'Dashboard sign-in expires within a day', 'AUTH_STAFF_TOKEN_HOURS is longer than 24');
+        $this->must((bool) config('insurance.auth.staff_two_factor'), 'Dashboard sign-in needs an SMS code', 'AUTH_STAFF_TWO_FACTOR must be true');
         $this->must((int) config('hashing.bcrypt.rounds', 12) >= 12, 'Passwords hashed with bcrypt, 12+ rounds', 'BCRYPT_ROUNDS must be 12 or more');
 
         $this->section('Payments');

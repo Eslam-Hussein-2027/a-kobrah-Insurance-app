@@ -51,7 +51,10 @@ class SecurityTest extends TestCase
         User::factory()->role(UserRole::Admin)->create(['phone' => '0910000001', 'password' => 'secret-123']);
 
         $customer = $this->login('0911234567', 'secret12')->assertOk()->json('data.token');
-        $staff = $this->staffLogin('0910000001', 'secret-123')->assertOk()->json('data.token');
+        $challenge = $this->staffLogin('0910000001', 'secret-123')->assertAccepted()->json('data.challenge');
+        $staff = $this->postJson('/api/v1/auth/staff/login/verify', ['challenge' => $challenge, 'code' => $this->sms->lastCodeFor('0910000001')])
+            ->assertOk()
+            ->json('data.token');
 
         $this->assertSame('2026-08-30', DB::table('personal_access_tokens')->where('name', 'customer-phone')->value('expires_at') ? CarbonImmutable::parse(DB::table('personal_access_tokens')->where('name', 'customer-phone')->value('expires_at'))->toDateString() : null);
 
@@ -405,6 +408,7 @@ class SecurityTest extends TestCase
             'payments.gateways.dpay.webhook_secret' => 'whsec',
             'cors.allowed_origins' => ['https://admin.alarabia.ly'],
             'session.secure' => true,
+            'insurance.auth.staff_two_factor' => true,
             'insurance.verification_secret' => 'long-random-secret',
             'insurance.regulator.mode' => 'live',
             'insurance.regulator.api_key' => 'msk_test',

@@ -5,8 +5,10 @@ namespace App\Services\Auth;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\SecurityLog;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -147,11 +149,14 @@ class AuthService
     }
 
     /**
-     * Dashboard login for staff (admin, surveyor, workshop) with phone + password.
+     * Dashboard login for staff (admin, surveyor, workshop), in two steps when staff_two_factor is on:
+     * the right password texts a code to the staff member's phone and returns a short-lived challenge;
+     * verifyStaffLogin() with that challenge and the code gives the token. A stolen password alone
+     * is not enough.
      *
-     * @return array{token: string, user: User}
+     * @return array{two_factor: true, challenge: string, expires_in: int, resend_after: int, phone_hint: string}|array{two_factor: false, token: string, user: User}
      */
-    public function staffLogin(string $phone, string $password, string $deviceName): array
+    public function staffLogin(string $phone, string $password, string $deviceName, ?string $ipAddress = null): array
     {
         $user = User::query()->where('phone', $phone)->where('role', '!=', UserRole::Customer)->first();
 
@@ -162,9 +167,61 @@ class AuthService
         }
 
         $this->ensureActive($user);
-        SecurityLog::info('staff_login.succeeded', ['user_id' => $user->id, 'role' => $user->role->value]);
 
-        return ['token' => $this->issueToken($user, $deviceName), 'user' => $user];
+        if (config('insurance.auth.staff_two_factor')) {
+            $this->otp->send($user->phone, $ipAddress);
+
+            $challenge = Str::random(64);
+            Cache::put(self::challengeKey($challenge), ['user_id' => $user->id, 'device_name' => $deviceName], now()->addMinutes($this->otp->ttlMinutes()));
+            SecurityLog::info('staff_login.code_sent', ['user_id' => $user->id]);
+
+            return [
+                'two_factor' => true,
+                'challenge' => $challenge,
+                'expires_in' => $this->otp->ttlMinutes() * 60,
+                'resend_after' => $this->otp->resendAfterSeconds(),
+                'phone_hint' => (string) SecurityLog::maskPhone($user->phone),
+            ];
+        }
+
+        SecurityLog::info('staff_login.succeeded', ['user_id' => $user->id, 'role' => $user->role->value, 'two_factor' => false]);
+
+        return ['two_factor' => false, 'token' => $this->issueToken($user, $deviceName), 'user' => $user];
+    }
+
+    /**
+     * Second step of the dashboard login: the code texted to the staff member. The challenge works once.
+     * Wrong codes count against the code's attempts (it locks after the maximum).
+     *
+     * @return array{token: string, user: User}
+     */
+    public function verifyStaffLogin(string $challenge, string $code): array
+    {
+        $key = self::challengeKey($challenge);
+        $pending = Cache::get($key);
+        $user = is_array($pending) ? User::query()->whereKey($pending['user_id'] ?? 0)->where('role', '!=', UserRole::Customer)->first() : null;
+
+        if ($user === null) {
+            throw ValidationException::withMessages(['code' => __('messages.auth.staff_challenge_expired')]);
+        }
+
+        if (! $this->otp->verify($user->phone, $code)) {
+            SecurityLog::warning('staff_login.wrong_code', ['user_id' => $user->id]);
+
+            throw ValidationException::withMessages(['code' => __('messages.otp.invalid')]);
+        }
+
+        Cache::forget($key);
+        $this->ensureActive($user);
+        SecurityLog::info('staff_login.succeeded', ['user_id' => $user->id, 'role' => $user->role->value, 'two_factor' => true]);
+
+        return ['token' => $this->issueToken($user, (string) $pending['device_name']), 'user' => $user];
+    }
+
+    /** Only a hash of the challenge is kept as the cache key. */
+    private static function challengeKey(string $challenge): string
+    {
+        return 'auth:staff-challenge:'.hash('sha256', $challenge);
     }
 
     public function logout(User $user): void

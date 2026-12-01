@@ -45,6 +45,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:auth')->name('password.reset');
         // Dashboard login (admin / surveyor / workshop).
         Route::post('staff/login', [AuthController::class, 'staffLogin'])->middleware('throttle:login')->name('staff.login');
+        Route::post('staff/login/verify', [AuthController::class, 'staffVerify'])->middleware('throttle:auth')->name('staff.login.verify');
     });
 
     Route::middleware('throttle:public')->group(function () {

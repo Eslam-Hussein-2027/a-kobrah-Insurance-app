@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\StaffVerifyRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\User;
@@ -87,13 +88,35 @@ class AuthController extends Controller
         return ApiResponse::success(message: __('messages.auth.password_changed'));
     }
 
+    /**
+     * 202 + two_factor_required: a code was texted to the staff member; finish with staffVerify().
+     * 200 + token when two-step sign-in is off (AUTH_STAFF_TWO_FACTOR=false).
+     */
     public function staffLogin(LoginRequest $request): JsonResponse
     {
         $result = $this->auth->staffLogin(
             $request->validated('phone'),
             $request->validated('password'),
             $request->validated('device_name'),
+            $request->ip(),
         );
+
+        if ($result['two_factor']) {
+            return ApiResponse::success([
+                'two_factor_required' => true,
+                'challenge' => $result['challenge'],
+                'phone_hint' => $result['phone_hint'],
+                'expires_in' => $result['expires_in'],
+                'resend_after' => $result['resend_after'],
+            ], __('messages.auth.staff_code_sent'), 202);
+        }
+
+        return ApiResponse::success($this->session($result['token'], $result['user']), __('messages.auth.logged_in'));
+    }
+
+    public function staffVerify(StaffVerifyRequest $request): JsonResponse
+    {
+        $result = $this->auth->verifyStaffLogin($request->validated('challenge'), $request->validated('code'));
 
         return ApiResponse::success($this->session($result['token'], $result['user']), __('messages.auth.logged_in'));
     }

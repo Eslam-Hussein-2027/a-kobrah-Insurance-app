@@ -32,6 +32,8 @@ return [
         'reset_code_sent' => 'If this number is registered, a verification code will arrive by SMS shortly.',
         'password_reset' => 'Password changed and you are signed in.',
         'password_changed' => 'Password changed.',
+        'staff_code_sent' => 'We texted a verification code to your phone; enter it to finish signing in.',
+        'staff_challenge_expired' => 'This sign-in attempt has expired. Sign in again.',
         'current_password_wrong' => 'The current password is incorrect.',
     ],
 

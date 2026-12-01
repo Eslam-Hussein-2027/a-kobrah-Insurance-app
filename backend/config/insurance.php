@@ -112,6 +112,8 @@ return [
         // without signing in again. A stolen token stops working on its own.
         'staff_token_hours' => (int) env('AUTH_STAFF_TOKEN_HOURS', 12),
         'customer_token_days' => (int) env('AUTH_CUSTOMER_TOKEN_DAYS', 90),
+        // Dashboard sign-in in two steps: password, then a code texted to the staff member's phone.
+        'staff_two_factor' => (bool) env('AUTH_STAFF_TWO_FACTOR', true),
     ],
 
     'sms' => [
