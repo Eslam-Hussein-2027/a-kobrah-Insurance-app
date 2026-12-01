@@ -60,3 +60,7 @@ React 19, React Router 8, TanStack Query 5, Tailwind CSS 4, Vite 8, TypeScript 7
 - Amounts are never wrapped in an LTR span, so the currency stays on the left in RTL text. Plates, policy numbers and dates use `.ltr`.
 
 Which products are on comes from the API catalog (`GET /products`, set in `backend/config/products.php`); filters, overview cards and the travel price section follow it.
+
+## Windows: one click
+
+Start the API (`php artisan serve` in `backend`), then run `run-admin.cmd` in this folder: it checks Node.js (20.19+ or 22.12+) and the server, installs the packages the first time, and opens the dashboard at http://localhost:5173/login.
