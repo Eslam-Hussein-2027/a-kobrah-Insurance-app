@@ -77,7 +77,7 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center p-4">
       <form onSubmit={step ? submitCode : submitPassword} className="w-full max-w-sm rounded-2xl border border-line bg-white p-8">
         <img src="/logo.png" alt="العربية الكبرى للتأمين" className="mx-auto mb-6 h-14" />
-        <h1 className="text-center text-xl font-bold text-navy">لوحة تحكم الموظفين</h1>
+        <h1 className="text-center text-xl font-bold text-navy">لوحة تحكم التطبيق</h1>
 
         {step ? (
           <>

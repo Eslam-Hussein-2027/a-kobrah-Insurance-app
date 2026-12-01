@@ -25,8 +25,9 @@ export function Layout() {
   return (
     <div className="min-h-screen md:flex">
       <aside className="border-line bg-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-e">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-line px-5 py-4 md:flex-col md:items-start md:gap-2">
           <img src="/logo.png" alt="العربية الكبرى للتأمين" className="h-10" />
+          <span className="text-sm font-bold text-navy">لوحة تحكم التطبيق</span>
         </div>
         <nav className="flex gap-1 overflow-x-auto p-3 md:flex-1 md:flex-col md:overflow-visible">
           {NAV.map((item) => (
