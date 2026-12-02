@@ -1105,4 +1105,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passportInvalid => 'Enter a valid passport number (Latin letters and digits)';
+
+  @override
+  String get passportScanTitle => 'Scan the passport';
+
+  @override
+  String get passportScanBody => 'Fill in the details automatically from a photo of the passport';
+
+  @override
+  String get passportScanReading => 'Reading the passport…';
+
+  @override
+  String get passportScanDone => 'Filled in from the passport. Check the details and add the place of birth.';
+
+  @override
+  String get passportScanCheck =>
+      'Read the passport, but some details may be wrong. Check them carefully and add the place of birth.';
+
+  @override
+  String get passportScanFailed =>
+      'Couldn\'t read the passport. Photograph the whole data page in good light, with the two lines at the bottom visible.';
 }

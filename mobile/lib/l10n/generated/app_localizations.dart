@@ -2107,6 +2107,42 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'أدخل رقم جواز صحيح (أحرف وأرقام إنجليزية)'**
   String get passportInvalid;
+
+  /// No description provided for @passportScanTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح صورة الجواز'**
+  String get passportScanTitle;
+
+  /// No description provided for @passportScanBody.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك تعبئة البيانات بشكل تلقائي من خلال مسح صورة الجواز'**
+  String get passportScanBody;
+
+  /// No description provided for @passportScanReading.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ قراءة الجواز…'**
+  String get passportScanReading;
+
+  /// No description provided for @passportScanDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'عبّأنا البيانات من الجواز. راجعها وأضف مكان الميلاد.'**
+  String get passportScanDone;
+
+  /// No description provided for @passportScanCheck.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرأنا الجواز، لكن بعض البيانات قد لا تكون دقيقة. راجعها جيدًا وأضف مكان الميلاد.'**
+  String get passportScanCheck;
+
+  /// No description provided for @passportScanFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّرت قراءة الجواز. صوّر صفحة البيانات كاملة بإضاءة جيدة، مع ظهور السطرين في أسفلها.'**
+  String get passportScanFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

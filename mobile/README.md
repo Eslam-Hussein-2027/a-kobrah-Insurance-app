@@ -67,6 +67,18 @@ flutter build ipa --release --dart-define=API_BASE_URL=https://api.example.ly/ap
 
 Plain `http://` is allowed only in Android **debug** builds (`src/debug/AndroidManifest.xml`) and for local networking on iOS. Release builds need an HTTPS API.
 
+## Passport scanning (travellers)
+
+The person form's «مسح صورة الجواز» box photographs the passport's data page (camera or gallery) and reads
+its machine-readable zone on the phone with Google ML Kit text recognition (`google_mlkit_text_recognition`;
+nothing is uploaded). `lib/features/persons/mrz.dart` parses the two TD3 lines (names, gender, nationality,
+birth date, passport number), checks the ICAO check digits, and maps the 3-letter nationality to the API's
+2-letter codes (`mrz_countries.dart`). The place of birth is not in the MRZ and is typed by the customer.
+Android: works as is (ML Kit's Latin model is bundled, ~4 MB). Web: the box is hidden (`passport_reader_stub.dart`).
+iOS, before the first iPhone build (the plugin uses Swift Package Manager): in Xcode add `-ObjC` and `-all_load`
+to Runner → Build Settings → Other Linker Flags, and add `LatinOCRResources.bundle` from the
+`d-date/google-mlkit-swiftpm` 9.0.3 release to Runner → Build Phases → Copy Bundle Resources.
+
 ## Tests
 
 ```bash

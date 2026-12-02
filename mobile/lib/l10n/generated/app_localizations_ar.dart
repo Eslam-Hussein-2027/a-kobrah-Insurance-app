@@ -1112,4 +1112,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get passportInvalid => 'أدخل رقم جواز صحيح (أحرف وأرقام إنجليزية)';
+
+  @override
+  String get passportScanTitle => 'مسح صورة الجواز';
+
+  @override
+  String get passportScanBody => 'يمكنك تعبئة البيانات بشكل تلقائي من خلال مسح صورة الجواز';
+
+  @override
+  String get passportScanReading => 'جارٍ قراءة الجواز…';
+
+  @override
+  String get passportScanDone => 'عبّأنا البيانات من الجواز. راجعها وأضف مكان الميلاد.';
+
+  @override
+  String get passportScanCheck => 'قرأنا الجواز، لكن بعض البيانات قد لا تكون دقيقة. راجعها جيدًا وأضف مكان الميلاد.';
+
+  @override
+  String get passportScanFailed =>
+      'تعذّرت قراءة الجواز. صوّر صفحة البيانات كاملة بإضاءة جيدة، مع ظهور السطرين في أسفلها.';
 }

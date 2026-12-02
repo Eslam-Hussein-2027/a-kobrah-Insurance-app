@@ -1,6 +1,7 @@
 import 'package:akobrah_insurance/core/api/api_client.dart';
 import 'package:akobrah_insurance/core/l10n.dart';
 import 'package:akobrah_insurance/core/theme.dart';
+import 'package:akobrah_insurance/features/persons/passport_scanner.dart';
 import 'package:akobrah_insurance/features/persons/person.dart';
 import 'package:akobrah_insurance/features/persons/person_form_screen.dart';
 import 'package:akobrah_insurance/features/persons/persons_repository.dart';
@@ -33,7 +34,20 @@ class FakePersonsRepository extends PersonsRepository {
   }
 }
 
-Future<FakePersonsRepository> _pump(WidgetTester tester) async {
+/// Stands in for the camera and ML Kit: returns the given text as if read from a passport photo.
+class FakePassportScanner extends PassportScanner {
+  const FakePassportScanner(this.text);
+
+  final String text;
+
+  @override
+  bool get supported => true;
+
+  @override
+  Future<String?> scan(BuildContext context) async => text;
+}
+
+Future<FakePersonsRepository> _pump(WidgetTester tester, {PassportScanner? scanner}) async {
   final repository = FakePersonsRepository();
   await tester.binding.setSurfaceSize(const Size(420, 1800));
   final router = GoRouter(
@@ -49,7 +63,10 @@ Future<FakePersonsRepository> _pump(WidgetTester tester) async {
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [personsRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        personsRepositoryProvider.overrideWithValue(repository),
+        if (scanner != null) passportScannerProvider.overrideWithValue(scanner),
+      ],
       child: MaterialApp.router(
         theme: AppTheme.light(),
         locale: const Locale('ar'),
@@ -133,5 +150,56 @@ void main() {
     expect(sent['passport_no'], 'LY1234567');
     expect((sent['birth_date'] as String).endsWith('-15'), isTrue);
     expect(find.text('open'), findsOneWidget); // back on the previous screen
+  });
+
+  testWidgets('no scan box where the phone cannot read passports (web, tests)', (tester) async {
+    await _pump(tester);
+    expect(find.text('مسح صورة الجواز'), findsNothing);
+  });
+
+  testWidgets('scanning the passport fills everything but the place of birth', (tester) async {
+    final repository = await _pump(
+      tester,
+      scanner: const FakePassportScanner(
+        'P<LBYALSHERIF<<AHMED<ALI<SALEM<<<<<<<<<<<<<<\nLY12345677LBY8804123M3101012<<<<<<<<<<<<<<00',
+      ),
+    );
+
+    expect(find.text('مسح صورة الجواز'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('scan-passport')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('عبّأنا البيانات من الجواز. راجعها وأضف مكان الميلاد.'), findsOneWidget);
+    expect(find.text('AHMED ALI SALEM'), findsOneWidget);
+    expect(find.text('ALSHERIF'), findsOneWidget);
+    expect(find.text('ذكر'), findsOneWidget);
+    expect(find.text('ليبيا'), findsOneWidget);
+    expect(find.textContaining('1988'), findsOneWidget);
+
+    // Only the place of birth is left to type.
+    await _type(tester, 'birth_place', 'بنغازي');
+    await tester.tap(find.widgetWithText(PrimaryButton, 'إضافة'));
+    await tester.pumpAndSettle();
+
+    final sent = repository.created.single.toJson();
+    expect(sent['full_name'], 'AHMED ALI SALEM');
+    expect(sent['surname'], 'ALSHERIF');
+    expect(sent['gender'], 'male');
+    expect(sent['nationality'], 'LY');
+    expect(sent['birth_date'], '1988-04-12');
+    expect(sent['passport_no'], 'LY1234567');
+  });
+
+  testWidgets('a photo without the passport lines says so and fills nothing', (tester) async {
+    await _pump(tester, scanner: const FakePassportScanner('a blurry photo'));
+
+    await tester.tap(find.byKey(const ValueKey('scan-passport')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('تعذّرت قراءة الجواز. صوّر صفحة البيانات كاملة بإضاءة جيدة، مع ظهور السطرين في أسفلها.'),
+      findsOneWidget,
+    );
+    expect(find.text('ALSHERIF'), findsNothing);
   });
 }

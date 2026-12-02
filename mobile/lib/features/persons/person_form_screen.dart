@@ -7,6 +7,8 @@ import '../../core/l10n.dart';
 import '../../core/text_input.dart';
 import '../../core/theme.dart';
 import '../../shared/widgets.dart';
+import 'mrz.dart';
+import 'passport_scanner.dart';
 import 'person.dart';
 import 'persons_repository.dart';
 
@@ -32,6 +34,10 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
   late String? _nationality = widget.person?.nationality?.value;
   late DateTime? _birthDate = widget.person == null ? null : DateTime.tryParse(widget.person!.birthDate);
   bool _saving = false;
+  bool _scanning = false;
+
+  /// Bumped when a passport scan fills the pickers, so they show the new values.
+  int _filled = 0;
   Map<String, String?> _errors = const {};
 
   bool get _editing => widget.person != null;
@@ -114,6 +120,39 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
     }
   }
 
+  /// Fill the form from the passport's machine-readable lines (all but the place of birth).
+  Future<void> _scanPassport(PersonOptions options) async {
+    final l10n = context.l10n;
+    final scanner = ref.read(passportScannerProvider);
+
+    setState(() => _scanning = true);
+    try {
+      final text = await scanner.scan(context);
+      if (text == null || !mounted) return;
+
+      final mrz = parsePassportMrz(text);
+      if (mrz == null) {
+        showMessage(context, l10n.passportScanFailed, isError: true);
+        return;
+      }
+
+      setState(() {
+        if (mrz.givenNames != null) _name.text = mrz.givenNames!;
+        if (mrz.surname != null) _surname.text = mrz.surname!;
+        if (mrz.gender != null) _gender = mrz.gender;
+        if (options.nationalities.any((n) => n.value == mrz.nationality)) _nationality = mrz.nationality;
+        if (mrz.birthDate != null) _birthDate = mrz.birthDate;
+        if (mrz.passportNo != null) _passport.text = mrz.passportNo!;
+        _filled++;
+      });
+      showMessage(context, mrz.verified ? l10n.passportScanDone : l10n.passportScanCheck);
+    } catch (_) {
+      if (mounted) showMessage(context, l10n.passportScanFailed, isError: true);
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
   String? _requiredText(String? value, {int min = 2}) =>
       (value == null || value.trim().length < min) ? context.l10n.requiredField : null;
 
@@ -150,6 +189,10 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               NoticeBanner(title: l10n.notice, message: l10n.checkBeforeSending),
+              if (ref.watch(passportScannerProvider).supported) ...[
+                const SizedBox(height: 12),
+                _ScanPassportBanner(scanning: _scanning, onTap: () => _scanPassport(options)),
+              ],
               SectionTitle(l10n.insuredDetails),
               FormSection(
                 children: [
@@ -178,28 +221,36 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                   LabeledField(
                     required: true,
                     label: l10n.gender,
-                    child: ChoiceField(
-                      key: const ValueKey('gender'),
-                      title: l10n.gender,
-                      options: options.genders,
-                      value: _gender,
-                      errorText: _errors['gender'],
-                      validator: (value) => value == null ? l10n.requiredField : null,
-                      onChanged: (value) => setState(() => _gender = value),
+                    // A new field when a passport scan sets the value.
+                    child: KeyedSubtree(
+                      key: ValueKey('gender-$_filled'),
+                      child: ChoiceField(
+                        key: const ValueKey('gender'),
+                        title: l10n.gender,
+                        options: options.genders,
+                        value: _gender,
+                        errorText: _errors['gender'],
+                        validator: (value) => value == null ? l10n.requiredField : null,
+                        onChanged: (value) => setState(() => _gender = value),
+                      ),
                     ),
                   ),
                   LabeledField(
                     required: true,
                     label: l10n.nationality,
-                    child: ChoiceField(
-                      key: const ValueKey('nationality'),
-                      title: l10n.nationality,
-                      options: options.nationalities,
-                      // Libyan unless changed.
-                      value: _nationality ?? options.defaultNationality,
-                      errorText: _errors['nationality'],
-                      validator: (value) => value == null ? l10n.requiredField : null,
-                      onChanged: (value) => setState(() => _nationality = value),
+                    // A new field when a passport scan sets the value.
+                    child: KeyedSubtree(
+                      key: ValueKey('nationality-$_filled'),
+                      child: ChoiceField(
+                        key: const ValueKey('nationality'),
+                        title: l10n.nationality,
+                        options: options.nationalities,
+                        // Libyan unless changed.
+                        value: _nationality ?? options.defaultNationality,
+                        errorText: _errors['nationality'],
+                        validator: (value) => value == null ? l10n.requiredField : null,
+                        onChanged: (value) => setState(() => _nationality = value),
+                      ),
                     ),
                   ),
                   LabeledField(
@@ -259,6 +310,55 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Green box at the top of the form: photograph the passport to fill the form.
+class _ScanPassportBanner extends StatelessWidget {
+  const _ScanPassportBanner({required this.scanning, required this.onTap});
+
+  final bool scanning;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Material(
+      color: AppColors.successTint,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppColors.success.withValues(alpha: 0.25)),
+      ),
+      child: InkWell(
+        key: const ValueKey('scan-passport'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: scanning ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.passportScanTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text(
+                      scanning ? l10n.passportScanReading : l10n.passportScanBody,
+                      style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.ink),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              scanning
+                  ? const SizedBox.square(dimension: 26, child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : const Icon(Icons.document_scanner_outlined, size: 30, color: AppColors.success),
             ],
           ),
         ),
