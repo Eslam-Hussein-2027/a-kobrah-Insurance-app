@@ -95,18 +95,25 @@ void main() {
     expect(request.documents.single.name, 'invoice.pdf');
   });
 
-  test('Person without a passport cannot travel', () {
+  test('Person: passport details, full name with surname, no passport no travel', () {
     final person = Person.fromJson({
       'id': 2,
-      'full_name': 'سارة محمد',
-      'relationship': {'value': 'spouse', 'label': 'الزوج / الزوجة'},
+      'full_name': 'سارة محمد علي',
+      'surname': 'الشريف',
+      'gender': {'value': 'female', 'label': 'أنثى'},
+      'nationality': {'value': 'LY', 'label': 'ليبيا'},
+      'relationship': null,
       'birth_date': '1991-09-03',
+      'birth_place': 'بنغازي',
       'age': 35,
       'passport_no': null,
       'national_id': null,
     });
 
-    expect(person.relationship, Relationship.spouse);
+    expect(person.name, 'سارة محمد علي الشريف');
+    expect(person.gender?.label, 'أنثى');
+    expect(person.nationality?.value, 'LY');
+    expect(person.birthPlace, 'بنغازي');
     expect(person.canTravel, isFalse);
   });
 
@@ -118,16 +125,7 @@ void main() {
       durations: [TravelDuration(days: 7, pricePerTraveller: 60), TravelDuration(days: 15, pricePerTraveller: 85)],
     );
     final travellers = [
-      for (final id in [1, 2])
-        Person(
-          id: id,
-          fullName: 'p$id',
-          relationship: Relationship.self,
-          relationshipLabel: '',
-          birthDate: '1990-01-01',
-          age: 36,
-          passportNo: 'LY$id',
-        ),
+      for (final id in [1, 2]) Person(id: id, fullName: 'p$id', birthDate: '1990-01-01', age: 36, passportNo: 'LY$id'),
     ];
 
     final selection = TravelSelection(

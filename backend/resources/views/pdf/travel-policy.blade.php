@@ -51,14 +51,16 @@
 <table class="grid">
     <tr>
         <td class="label" style="width: 6%; text-align: center;">#</td>
-        <td class="label" style="width: 44%;">الاسم<br><span class="en">Name</span></td>
-        <td class="label" style="width: 25%;">تاريخ الميلاد<br><span class="en">Date of Birth</span></td>
-        <td class="label" style="width: 25%;">رقم الجواز<br><span class="en">Passport No.</span></td>
+        <td class="label" style="width: 38%;">الاسم<br><span class="en">Name</span></td>
+        <td class="label" style="width: 18%;">الجنسية<br><span class="en">Nationality</span></td>
+        <td class="label" style="width: 18%;">تاريخ الميلاد<br><span class="en">Date of Birth</span></td>
+        <td class="label" style="width: 20%;">رقم الجواز<br><span class="en">Passport No.</span></td>
     </tr>
     @foreach ($travellers as $traveller)
         <tr>
             <td class="value" style="text-align: center;">{{ $loop->iteration }}</td>
             <td class="value">{{ $traveller->full_name }}</td>
+            <td class="value">{{ \App\Support\Country::label($traveller->nationality) ?? '-' }}</td>
             <td class="value">{{ $traveller->birth_date->format('Y-m-d') }}</td>
             <td class="value"><bdo dir="ltr">{{ $traveller->passport_no }}</bdo></td>
         </tr>

@@ -166,11 +166,12 @@ export function PolicyDetailsPage() {
       {p.travel && (
         <Card title="المسافرون" className="mt-6">
           <div className="-m-5">
-            <Table head={['#', 'الاسم', 'تاريخ الميلاد', 'رقم الجواز']}>
+            <Table head={['#', 'الاسم', 'الجنسية', 'تاريخ الميلاد', 'رقم الجواز']}>
               {p.travel.travellers.map((t, index) => (
                 <tr key={t.passport_no}>
                   <Td ltr>{index + 1}</Td>
                   <Td>{t.full_name}</Td>
+                  <Td>{t.nationality?.label ?? '—'}</Td>
                   <Td ltr>{formatDate(t.birth_date)}</Td>
                   <Td ltr>{t.passport_no}</Td>
                 </tr>

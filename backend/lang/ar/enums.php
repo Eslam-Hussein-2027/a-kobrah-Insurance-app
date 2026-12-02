@@ -80,6 +80,11 @@ return [
         'marine_cargo' => 'التأمين البحري',
     ],
 
+    'gender' => [
+        'male' => 'ذكر',
+        'female' => 'أنثى',
+    ],
+
     'person_relationship' => [
         'self' => 'أنا',
         'spouse' => 'الزوج / الزوجة',

@@ -135,7 +135,7 @@ class _TravelFormState extends ConsumerState<_TravelForm> {
                             child: ChoiceField(
                               key: const ValueKey('insured'),
                               title: l10n.insuredName,
-                              options: [for (final person in list) (value: '${person.id}', label: person.fullName)],
+                              options: [for (final person in list) (value: '${person.id}', label: person.name)],
                               value: selectedId?.toString(),
                               hint: list.isEmpty ? l10n.addInsuredHint : l10n.chooseInsuredHint,
                               validator: required,
@@ -170,7 +170,7 @@ class _TravelFormState extends ConsumerState<_TravelForm> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: NoticeBanner(
                       icon: Icons.badge_outlined,
-                      message: l10n.passportRequiredFor(insured.fullName),
+                      message: l10n.passportRequiredFor(insured.name),
                       action: TextButton(
                         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
                         onPressed: () => context.push('/persons/${insured.id}/edit', extra: insured),

@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Person;
 
+use App\Enums\Gender;
 use App\Enums\PersonRelationship;
 use App\Http\Requests\ApiRequest;
+use App\Support\Country;
 use App\Support\Digits;
 use Illuminate\Validation\Rule;
 
@@ -25,18 +27,29 @@ class PersonRequest extends ApiRequest
             ]);
         }
 
-        if (is_string($this->input('full_name'))) {
-            $this->merge(['full_name' => preg_replace('/\s+/u', ' ', trim($this->input('full_name')))]);
+        foreach (['full_name', 'surname', 'birth_place'] as $field) {
+            if (is_string($this->input($field))) {
+                $this->merge([$field => preg_replace('/\s+/u', ' ', trim($this->input($field)))]);
+            }
+        }
+
+        if (is_string($this->input('nationality'))) {
+            $this->merge(['nationality' => strtoupper(trim($this->input('nationality')))]);
         }
     }
 
     public function rules(): array
     {
         return [
+            // As on the passport: the three names, then the surname (اللقب).
             'full_name' => ['required', 'string', 'min:3', 'max:100'],
-            'relationship' => ['required', Rule::enum(PersonRelationship::class)],
+            'surname' => ['required', 'string', 'min:2', 'max:60'],
+            'gender' => ['required', Rule::enum(Gender::class)],
+            'nationality' => ['required', 'string', Rule::in(Country::codes())],
             'birth_date' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before_or_equal:today'],
-            'passport_no' => ['nullable', 'string', 'regex:/^[A-Z0-9]{5,20}$/'],
+            'birth_place' => ['required', 'string', 'min:2', 'max:100'],
+            'passport_no' => ['required', 'string', 'regex:/^[A-Z0-9]{5,20}$/'],
+            'relationship' => ['nullable', Rule::enum(PersonRelationship::class)],
             'national_id' => ['nullable', 'string', 'regex:'.config('insurance.validation.national_id_regex')],
         ];
     }
@@ -48,6 +61,6 @@ class PersonRequest extends ApiRequest
      */
     public function personData(): array
     {
-        return array_merge(['passport_no' => null, 'national_id' => null], $this->validated());
+        return array_merge(['national_id' => null, 'relationship' => null], $this->validated());
     }
 }

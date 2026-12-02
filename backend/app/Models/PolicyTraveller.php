@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PolicyTraveller extends Model
 {
-    protected $fillable = ['insured_person_id', 'full_name', 'birth_date', 'passport_no'];
+    protected $fillable = ['insured_person_id', 'full_name', 'gender', 'nationality', 'birth_date', 'passport_no'];
 
     protected function casts(): array
     {

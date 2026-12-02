@@ -43,10 +43,11 @@ class TravelInsuranceTest extends TestCase
 
         $this->customer = $this->customer(['name' => 'أحمد الشريف']);
         $this->ahmed = InsuredPerson::factory()->for($this->customer)->create([
-            'full_name' => 'أحمد الشريف', 'passport_no' => 'LY1234567', 'birth_date' => '1988-04-12',
+            'full_name' => 'أحمد علي سالم', 'surname' => 'الشريف', 'passport_no' => 'LY1234567', 'birth_date' => '1988-04-12',
         ]);
         $this->sara = InsuredPerson::factory()->for($this->customer)->create([
-            'full_name' => 'سارة محمد', 'relationship' => PersonRelationship::Spouse, 'passport_no' => 'LY7654321',
+            'full_name' => 'سارة محمد', 'surname' => null, 'relationship' => PersonRelationship::Spouse,
+            'passport_no' => 'LY7654321', 'nationality' => 'TN',
         ]);
     }
 
@@ -95,7 +96,10 @@ class TravelInsuranceTest extends TestCase
             ->assertJsonPath('data.vehicle', null)
             ->assertJsonPath('data.travel.zone.value', 'schengen')
             ->assertJsonPath('data.travel.days', 15)
-            ->assertJsonPath('data.travel.travellers.0.full_name', 'أحمد الشريف')
+            // Three names and the surname, as on the passport; the nationality is kept too.
+            ->assertJsonPath('data.travel.travellers.0.full_name', 'أحمد علي سالم الشريف')
+            ->assertJsonPath('data.travel.travellers.0.nationality', ['value' => 'LY', 'label' => 'ليبيا'])
+            ->assertJsonPath('data.travel.travellers.1.nationality.label', 'تونس')
             ->assertJsonPath('data.travel.travellers.1.passport_no', 'LY7654321');
 
         $policy = Policy::query()->sole();

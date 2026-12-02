@@ -105,7 +105,7 @@ class PolicyService
 
         if ($withoutPassport->isNotEmpty()) {
             throw new BusinessRuleException(__('messages.travel.passport_required', [
-                'names' => $withoutPassport->pluck('full_name')->implode('، '),
+                'names' => $withoutPassport->map(fn (InsuredPerson $person) => $person->displayName())->implode('، '),
             ]));
         }
 
@@ -128,7 +128,9 @@ class PolicyService
 
             $policy->travellers()->createMany($travellers->map(fn (InsuredPerson $person) => [
                 'insured_person_id' => $person->id,
-                'full_name' => $person->full_name,
+                'full_name' => $person->displayName(),
+                'gender' => $person->gender?->value,
+                'nationality' => $person->nationality,
                 'birth_date' => $person->birth_date,
                 'passport_no' => $person->passport_no,
             ])->all());

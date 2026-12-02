@@ -19,6 +19,8 @@ class PersonsRepository {
       Person.fromJson((await _api.put('/persons/$id', data: input.toJson()))['data'] as Json);
 
   Future<void> delete(int id) => _api.delete('/persons/$id');
+
+  Future<PersonOptions> options() async => PersonOptions.fromJson((await _api.get('/persons/options'))['data'] as Json);
 }
 
 final personsRepositoryProvider = Provider<PersonsRepository>((ref) => PersonsRepository(ref.watch(apiClientProvider)));
@@ -27,3 +29,6 @@ final personsProvider = FutureProvider<List<Person>>((ref) {
   ref.watch(currentUserIdProvider);
   return ref.watch(personsRepositoryProvider).list();
 });
+
+/// Genders and nationalities for the person form.
+final personOptionsProvider = FutureProvider<PersonOptions>((ref) => ref.watch(personsRepositoryProvider).options());

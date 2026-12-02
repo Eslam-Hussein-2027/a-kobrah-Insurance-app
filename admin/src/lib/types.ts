@@ -119,7 +119,9 @@ export interface RegulatorState {
 export type ProductCode = 'motor' | 'travel' | 'orange_card' | 'foreign_workers' | 'medical_liability' | 'marine_cargo';
 
 export interface Traveller {
+  /** Three names and surname, as on the passport. */
   full_name: string;
+  nationality?: EnumValue | null;
   birth_date: string;
   passport_no: string;
 }

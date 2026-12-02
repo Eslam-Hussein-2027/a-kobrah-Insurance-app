@@ -6,6 +6,7 @@ use App\Enums\PolicyStatus;
 use App\Models\Policy;
 use App\Models\PolicyTraveller;
 use App\Services\Policy\PolicyVerificationService;
+use App\Support\Country;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -69,6 +70,7 @@ class PolicyResource extends JsonResource
             'travellers' => $policy->relationLoaded('travellers')
                 ? $policy->travellers->map(fn (PolicyTraveller $traveller) => [
                     'full_name' => $traveller->full_name,
+                    'nationality' => Country::toArray($traveller->nationality),
                     'birth_date' => $traveller->birth_date->toDateString(),
                     'passport_no' => $traveller->passport_no,
                 ])->values()->all()

@@ -1072,4 +1072,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showPrice => 'See the price';
+
+  @override
+  String get addPersonTitle => 'Add a person';
+
+  @override
+  String get tripleName => 'Three names';
+
+  @override
+  String get tripleNameHint => 'As in the passport';
+
+  @override
+  String get surname => 'Surname';
+
+  @override
+  String get gender => 'Gender';
+
+  @override
+  String get nationality => 'Nationality';
+
+  @override
+  String get birthPlace => 'Place of birth';
+
+  @override
+  String get birthPlaceHint => 'e.g. Benghazi';
+
+  @override
+  String get identityDetails => 'Identity details';
+
+  @override
+  String get tapToChooseDate => 'Tap to choose the date';
+
+  @override
+  String get passportInvalid => 'Enter a valid passport number (Latin letters and digits)';
 }

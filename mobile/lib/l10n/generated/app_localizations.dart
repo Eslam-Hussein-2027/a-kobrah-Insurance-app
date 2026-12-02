@@ -2041,6 +2041,72 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'معرفة السعر'**
   String get showPrice;
+
+  /// No description provided for @addPersonTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات إضافة شخص'**
+  String get addPersonTitle;
+
+  /// No description provided for @tripleName.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الثلاثي'**
+  String get tripleName;
+
+  /// No description provided for @tripleNameHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'كما في جواز السفر'**
+  String get tripleNameHint;
+
+  /// No description provided for @surname.
+  ///
+  /// In ar, this message translates to:
+  /// **'اللقب'**
+  String get surname;
+
+  /// No description provided for @gender.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجنس'**
+  String get gender;
+
+  /// No description provided for @nationality.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجنسية'**
+  String get nationality;
+
+  /// No description provided for @birthPlace.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكان الميلاد'**
+  String get birthPlace;
+
+  /// No description provided for @birthPlaceHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: بنغازي'**
+  String get birthPlaceHint;
+
+  /// No description provided for @identityDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات الهوية الشخصية'**
+  String get identityDetails;
+
+  /// No description provided for @tapToChooseDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقر لاختيار التاريخ'**
+  String get tapToChooseDate;
+
+  /// No description provided for @passportInvalid.
+  ///
+  /// In ar, this message translates to:
+  /// **'أدخل رقم جواز صحيح (أحرف وأرقام إنجليزية)'**
+  String get passportInvalid;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

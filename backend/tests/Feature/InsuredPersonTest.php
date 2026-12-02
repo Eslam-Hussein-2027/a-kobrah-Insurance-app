@@ -24,24 +24,55 @@ class InsuredPersonTest extends TestCase
         $this->customer = $this->customer();
     }
 
-    public function test_customer_adds_a_person_with_normalized_documents(): void
+    /** @return array<string, mixed> */
+    private function passport(array $overrides = []): array
+    {
+        return [
+            'full_name' => 'سارة محمد علي',
+            'surname' => 'الشريف',
+            'gender' => 'female',
+            'nationality' => 'LY',
+            'birth_date' => '1991-09-03',
+            'birth_place' => 'بنغازي',
+            'passport_no' => 'LY9021AB',
+            ...$overrides,
+        ];
+    }
+
+    public function test_the_form_lists_genders_and_nationalities_libya_first(): void
     {
         $this->actingAsUser($this->customer)
-            ->postJson('/api/v1/persons', [
-                'full_name' => '  سارة   محمد  ',
-                'relationship' => 'spouse',
-                'birth_date' => '1991-09-03',
+            ->getJson('/api/v1/persons/options')
+            ->assertOk()
+            ->assertJsonPath('data.genders', [['value' => 'male', 'label' => 'ذكر'], ['value' => 'female', 'label' => 'أنثى']])
+            ->assertJsonPath('data.nationalities.0', ['value' => 'LY', 'label' => 'ليبيا'])
+            ->assertJsonPath('data.nationalities.1', ['value' => 'EG', 'label' => 'مصر'])
+            ->assertJsonPath('data.default_nationality', 'LY');
+
+        $this->assertGreaterThan(190, count($this->getJson('/api/v1/persons/options')->json('data.nationalities')));
+    }
+
+    public function test_customer_adds_a_person_with_their_passport_details(): void
+    {
+        $this->actingAsUser($this->customer)
+            ->postJson('/api/v1/persons', $this->passport([
+                'full_name' => '  سارة   محمد  علي ',
+                'nationality' => 'tn',
                 'passport_no' => 'ly 90 21 ab',
                 'national_id' => '٢١٩٩١٠٠٠٠٠٠١',
-            ])
+            ]))
             ->assertCreated()
-            ->assertJsonPath('data.full_name', 'سارة محمد')
-            ->assertJsonPath('data.relationship.value', 'spouse')
-            ->assertJsonPath('data.relationship.label', 'الزوج / الزوجة')
+            ->assertJsonPath('data.full_name', 'سارة محمد علي')
+            ->assertJsonPath('data.surname', 'الشريف')
+            ->assertJsonPath('data.name', 'سارة محمد علي الشريف')
+            ->assertJsonPath('data.gender', ['value' => 'female', 'label' => 'أنثى'])
+            ->assertJsonPath('data.nationality', ['value' => 'TN', 'label' => 'تونس'])
+            ->assertJsonPath('data.birth_place', 'بنغازي')
+            ->assertJsonPath('data.relationship', null)
             ->assertJsonPath('data.passport_no', 'LY9021AB')
             ->assertJsonPath('data.national_id', '219910000001');
 
-        $this->assertDatabaseHas('insured_persons', ['user_id' => $this->customer->id, 'full_name' => 'سارة محمد']);
+        $this->assertDatabaseHas('insured_persons', ['user_id' => $this->customer->id, 'full_name' => 'سارة محمد علي', 'surname' => 'الشريف']);
     }
 
     public function test_customer_lists_only_their_own_persons(): void
@@ -60,14 +91,15 @@ class InsuredPersonTest extends TestCase
         $person = InsuredPerson::factory()->for($this->customer)->create();
 
         $this->actingAsUser($this->customer)
-            ->putJson("/api/v1/persons/{$person->id}", [
-                'full_name' => 'يوسف أحمد',
-                'relationship' => 'child',
+            ->putJson("/api/v1/persons/{$person->id}", $this->passport([
+                'full_name' => 'يوسف أحمد سالم',
+                'gender' => 'male',
                 'birth_date' => '2016-02-21',
-            ])
+                'passport_no' => 'LY5550001',
+            ]))
             ->assertOk()
-            ->assertJsonPath('data.full_name', 'يوسف أحمد')
-            ->assertJsonPath('data.passport_no', null);
+            ->assertJsonPath('data.name', 'يوسف أحمد سالم الشريف')
+            ->assertJsonPath('data.passport_no', 'LY5550001');
 
         $this->deleteJson("/api/v1/persons/{$person->id}")->assertOk();
         $this->assertModelMissing($person);
@@ -90,11 +122,16 @@ class InsuredPersonTest extends TestCase
         $this->actingAsUser($this->customer)
             ->postJson('/api/v1/persons', [
                 'full_name' => 'س',
+                'gender' => 'other',
+                'nationality' => 'XX',
                 'relationship' => 'cousin',
                 'birth_date' => now()->addDay()->toDateString(),
                 'passport_no' => '12',
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['full_name', 'relationship', 'birth_date', 'passport_no']);
+            ->assertJsonValidationErrors(['full_name', 'surname', 'gender', 'nationality', 'birth_place', 'relationship', 'birth_date', 'passport_no']);
+
+        // The passport is required now (travel insurance only).
+        $this->postJson('/api/v1/persons', $this->passport(['passport_no' => null]))->assertJsonValidationErrors('passport_no');
     }
 }

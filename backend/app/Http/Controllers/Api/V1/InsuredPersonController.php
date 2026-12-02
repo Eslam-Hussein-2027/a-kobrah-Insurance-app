@@ -2,16 +2,28 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\Gender;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Person\PersonRequest;
 use App\Http\Resources\InsuredPersonResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\InsuredPerson;
+use App\Support\Country;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class InsuredPersonController extends Controller
 {
+    /** Choices for the person form: genders and nationalities (Libya first). */
+    public function options(): JsonResponse
+    {
+        return ApiResponse::success([
+            'genders' => array_map(fn (Gender $gender) => $gender->toArray(), Gender::cases()),
+            'nationalities' => Country::options(),
+            'default_nationality' => (string) config('countries.default'),
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         // Small list per customer: returned in full (no pagination).

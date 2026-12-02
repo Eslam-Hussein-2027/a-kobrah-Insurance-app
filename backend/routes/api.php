@@ -96,6 +96,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
             // Travel insurance and the people it covers (switched off unless offered).
             Route::middleware('offered:travel')->group(function () {
+                Route::get('persons/options', [InsuredPersonController::class, 'options'])->name('persons.options');
                 Route::apiResource('persons', InsuredPersonController::class)->parameters(['persons' => 'person']);
                 Route::get('travel/options', [TravelController::class, 'options'])->name('travel.options');
                 Route::post('quotes/travel', [TravelController::class, 'quote'])->name('quotes.travel');

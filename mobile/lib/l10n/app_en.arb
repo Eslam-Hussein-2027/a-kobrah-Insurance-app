@@ -324,5 +324,16 @@
   "stayLength": "Length of stay",
   "insuranceStartDate": "Insurance start date",
   "chooseZoneFirst": "Choose the zone first",
-  "showPrice": "See the price"
+  "showPrice": "See the price",
+  "addPersonTitle": "Add a person",
+  "tripleName": "Three names",
+  "tripleNameHint": "As in the passport",
+  "surname": "Surname",
+  "gender": "Gender",
+  "nationality": "Nationality",
+  "birthPlace": "Place of birth",
+  "birthPlaceHint": "e.g. Benghazi",
+  "identityDetails": "Identity details",
+  "tapToChooseDate": "Tap to choose the date",
+  "passportInvalid": "Enter a valid passport number (Latin letters and digits)"
 }

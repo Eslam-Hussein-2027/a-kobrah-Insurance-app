@@ -41,38 +41,15 @@ class FakePersonsRepository extends PersonsRepository {
   FakePersonsRepository() : super(ApiClient(Dio()));
 
   final people = <Person>[
-    const Person(
-      id: 1,
-      fullName: 'أحمد الشريف',
-      relationship: Relationship.self,
-      relationshipLabel: 'أنا',
-      birthDate: '1988-04-12',
-      age: 38,
-      passportNo: 'LY1234567',
-    ),
-    const Person(
-      id: 2,
-      fullName: 'سارة محمد',
-      relationship: Relationship.spouse,
-      relationshipLabel: 'الزوج / الزوجة',
-      birthDate: '1991-09-03',
-      age: 35,
-    ),
+    const Person(id: 1, fullName: 'أحمد الشريف', birthDate: '1988-04-12', age: 38, passportNo: 'LY1234567'),
+    const Person(id: 2, fullName: 'سارة محمد', birthDate: '1991-09-03', age: 35),
   ];
 
   @override
   Future<List<Person>> list() async => [...people];
 }
 
-const _added = Person(
-  id: 3,
-  fullName: 'منى علي',
-  relationship: Relationship.child,
-  relationshipLabel: 'ابن / ابنة',
-  birthDate: '2015-02-01',
-  age: 11,
-  passportNo: 'LY7654321',
-);
+const _added = Person(id: 3, fullName: 'منى علي', birthDate: '2015-02-01', age: 11, passportNo: 'LY7654321');
 
 /// Stands in for the person form: saves and returns the new person.
 class _AddPersonPage extends ConsumerWidget {

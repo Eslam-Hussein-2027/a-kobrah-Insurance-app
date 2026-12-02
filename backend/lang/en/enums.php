@@ -80,6 +80,11 @@ return [
         'marine_cargo' => 'Marine cargo',
     ],
 
+    'gender' => [
+        'male' => 'Male',
+        'female' => 'Female',
+    ],
+
     'person_relationship' => [
         'self' => 'Me',
         'spouse' => 'Spouse',

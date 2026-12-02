@@ -1079,4 +1079,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get showPrice => 'معرفة السعر';
+
+  @override
+  String get addPersonTitle => 'بيانات إضافة شخص';
+
+  @override
+  String get tripleName => 'الاسم الثلاثي';
+
+  @override
+  String get tripleNameHint => 'كما في جواز السفر';
+
+  @override
+  String get surname => 'اللقب';
+
+  @override
+  String get gender => 'الجنس';
+
+  @override
+  String get nationality => 'الجنسية';
+
+  @override
+  String get birthPlace => 'مكان الميلاد';
+
+  @override
+  String get birthPlaceHint => 'مثال: بنغازي';
+
+  @override
+  String get identityDetails => 'بيانات الهوية الشخصية';
+
+  @override
+  String get tapToChooseDate => 'انقر لاختيار التاريخ';
+
+  @override
+  String get passportInvalid => 'أدخل رقم جواز صحيح (أحرف وأرقام إنجليزية)';
 }

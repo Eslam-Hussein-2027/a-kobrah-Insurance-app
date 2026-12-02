@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,7 +10,7 @@ import '../../shared/widgets.dart';
 import 'person.dart';
 import 'persons_repository.dart';
 
-/// Add (person == null) or edit an insured person.
+/// Add (person == null) or edit a traveller, with what their passport says.
 class PersonFormScreen extends ConsumerStatefulWidget {
   const PersonFormScreen({super.key, this.person});
 
@@ -22,25 +21,24 @@ class PersonFormScreen extends ConsumerStatefulWidget {
 }
 
 class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
-  static const _fields = ['full_name', 'relationship', 'birth_date', 'passport_no', 'national_id'];
+  static const _fields = ['full_name', 'surname', 'gender', 'nationality', 'birth_date', 'birth_place', 'passport_no'];
 
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.person?.fullName);
+  late final _surname = TextEditingController(text: widget.person?.surname);
+  late final _birthPlace = TextEditingController(text: widget.person?.birthPlace);
   late final _passport = TextEditingController(text: widget.person?.passportNo);
-  late final _nationalId = TextEditingController(text: widget.person?.nationalId);
-  late Relationship? _relationship = widget.person?.relationship;
+  late String? _gender = widget.person?.gender?.value;
+  late String? _nationality = widget.person?.nationality?.value;
   late DateTime? _birthDate = widget.person == null ? null : DateTime.tryParse(widget.person!.birthDate);
   bool _saving = false;
-
-  /// Set on the first save attempt, to show "required" under the date and relationship.
-  bool _submitted = false;
   Map<String, String?> _errors = const {};
 
   bool get _editing => widget.person != null;
 
   @override
   void dispose() {
-    for (final controller in [_name, _passport, _nationalId]) {
+    for (final controller in [_name, _surname, _birthPlace, _passport]) {
       controller.dispose();
     }
     super.dispose();
@@ -58,19 +56,10 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
     if (picked != null) setState(() => _birthDate = picked);
   }
 
-  String? _optional(TextEditingController controller) {
-    final value = toWesternDigits(controller.text.trim()).replaceAll(' ', '').toUpperCase();
-    return value.isEmpty ? null : value;
-  }
+  Future<void> _save(PersonOptions options) async {
+    if (!_formKey.currentState!.validate()) return;
 
-  Future<void> _save() async {
     final l10n = context.l10n;
-    final formValid = _formKey.currentState!.validate();
-    if (!formValid || _relationship == null || _birthDate == null) {
-      setState(() => _submitted = true);
-      return;
-    }
-
     setState(() {
       _saving = true;
       _errors = const {};
@@ -78,10 +67,12 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
 
     final input = PersonInput(
       fullName: _name.text.trim(),
-      relationship: _relationship!,
+      surname: _surname.text.trim(),
+      gender: _gender!,
+      nationality: _nationality ?? options.defaultNationality!,
       birthDate: isoDate(_birthDate!),
-      passportNo: _optional(_passport),
-      nationalId: _optional(_nationalId),
+      birthPlace: _birthPlace.text.trim(),
+      passportNo: toWesternDigits(_passport.text.trim()).replaceAll(' ', '').toUpperCase(),
     );
 
     try {
@@ -106,7 +97,7 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
     final confirmed = await confirmDialog(
       context,
       title: l10n.deletePerson,
-      message: l10n.deletePersonConfirm(widget.person!.fullName),
+      message: l10n.deletePersonConfirm(widget.person!.name),
       confirmLabel: l10n.delete,
       destructive: true,
     );
@@ -123,14 +114,17 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
     }
   }
 
+  String? _requiredText(String? value, {int min = 2}) =>
+      (value == null || value.trim().length < min) ? context.l10n.requiredField : null;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final submitted = _submitted;
+    final options = ref.watch(personOptionsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? l10n.editPerson : l10n.addPerson),
+        title: Text(_editing ? l10n.editPerson : l10n.addPersonTitle),
         actions: [
           if (_editing)
             IconButton(
@@ -141,85 +135,134 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
         ],
       ),
       bottomNavigationBar: BottomActionBar(
-        button: PrimaryButton(label: l10n.save, loading: _saving, onPressed: _save),
+        button: PrimaryButton(
+          label: _editing ? l10n.save : l10n.add,
+          loading: _saving,
+          onPressed: options.hasValue ? () => _save(options.requireValue) : null,
+        ),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _name,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: l10n.fullName, errorText: _errors['full_name']),
-              validator: (value) => (value == null || value.trim().length < 3) ? l10n.requiredField : null,
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<Relationship>(
-              initialValue: _relationship,
-              decoration: InputDecoration(
-                labelText: l10n.relationship,
-                errorText: _errors['relationship'] ?? (submitted && _relationship == null ? l10n.requiredField : null),
+      body: AsyncView(
+        value: options,
+        onRetry: () => ref.invalidate(personOptionsProvider),
+        builder: (options) => Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              NoticeBanner(title: l10n.notice, message: l10n.checkBeforeSending),
+              SectionTitle(l10n.insuredDetails),
+              FormSection(
+                children: [
+                  LabeledField(
+                    required: true,
+                    label: l10n.tripleName,
+                    child: TextFormField(
+                      key: const ValueKey('full_name'),
+                      controller: _name,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(hintText: l10n.tripleNameHint, errorText: _errors['full_name']),
+                      validator: (value) => _requiredText(value, min: 3),
+                    ),
+                  ),
+                  LabeledField(
+                    required: true,
+                    label: l10n.surname,
+                    child: TextFormField(
+                      key: const ValueKey('surname'),
+                      controller: _surname,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(errorText: _errors['surname']),
+                      validator: _requiredText,
+                    ),
+                  ),
+                  LabeledField(
+                    required: true,
+                    label: l10n.gender,
+                    child: ChoiceField(
+                      key: const ValueKey('gender'),
+                      title: l10n.gender,
+                      options: options.genders,
+                      value: _gender,
+                      errorText: _errors['gender'],
+                      validator: (value) => value == null ? l10n.requiredField : null,
+                      onChanged: (value) => setState(() => _gender = value),
+                    ),
+                  ),
+                  LabeledField(
+                    required: true,
+                    label: l10n.nationality,
+                    child: ChoiceField(
+                      key: const ValueKey('nationality'),
+                      title: l10n.nationality,
+                      options: options.nationalities,
+                      // Libyan unless changed.
+                      value: _nationality ?? options.defaultNationality,
+                      errorText: _errors['nationality'],
+                      validator: (value) => value == null ? l10n.requiredField : null,
+                      onChanged: (value) => setState(() => _nationality = value),
+                    ),
+                  ),
+                  LabeledField(
+                    required: true,
+                    label: l10n.birthDate,
+                    child: FormField<DateTime>(
+                      key: ValueKey('birth_date-$_birthDate'),
+                      initialValue: _birthDate,
+                      validator: (_) => _birthDate == null ? l10n.requiredField : null,
+                      builder: (field) => InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: _pickBirthDate,
+                        child: InputDecorator(
+                          isEmpty: _birthDate == null,
+                          decoration: InputDecoration(
+                            hintText: l10n.tapToChooseDate,
+                            errorText: _errors['birth_date'] ?? field.errorText,
+                            suffixIcon: const Icon(Icons.calendar_month_outlined, color: AppColors.navy),
+                          ),
+                          child: _birthDate == null
+                              ? null
+                              : Text(formatDate(context, isoDate(_birthDate!)), style: const TextStyle(fontSize: 15)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  LabeledField(
+                    required: true,
+                    label: l10n.birthPlace,
+                    child: TextFormField(
+                      key: const ValueKey('birth_place'),
+                      controller: _birthPlace,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(hintText: l10n.birthPlaceHint, errorText: _errors['birth_place']),
+                      validator: _requiredText,
+                    ),
+                  ),
+                ],
               ),
-              items: [
-                for (final relationship in Relationship.values)
-                  DropdownMenuItem(value: relationship, child: Text(relationshipLabel(context, relationship))),
-              ],
-              onChanged: (value) => setState(() => _relationship = value),
-            ),
-            const SizedBox(height: 14),
-            FieldBox(
-              label: l10n.birthDate,
-              value: _birthDate == null ? l10n.choose : formatDate(context, isoDate(_birthDate!)),
-              icon: Icons.calendar_today_outlined,
-              onTap: _pickBirthDate,
-            ),
-            if (_errors['birth_date'] != null || (submitted && _birthDate == null))
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 12, top: 6),
-                child: Text(
-                  _errors['birth_date'] ?? l10n.requiredField,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 12),
-                ),
+              SectionTitle(l10n.identityDetails),
+              FormSection(
+                children: [
+                  LabeledField(
+                    required: true,
+                    label: l10n.passportNo,
+                    child: TextFormField(
+                      key: const ValueKey('passport_no'),
+                      controller: _passport,
+                      textDirection: TextDirection.ltr,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: InputDecoration(hintText: 'LY1234567', errorText: _errors['passport_no']),
+                      validator: (value) {
+                        final passport = toWesternDigits(value?.trim() ?? '').replaceAll(' ', '');
+                        return RegExp(r'^[A-Za-z0-9]{5,20}$').hasMatch(passport) ? null : l10n.passportInvalid;
+                      },
+                    ),
+                  ),
+                ],
               ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _passport,
-              textDirection: TextDirection.ltr,
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                labelText: l10n.passportNo,
-                helperText: l10n.passportNeededForTravel,
-                errorText: _errors['passport_no'],
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _nationalId,
-              textDirection: TextDirection.ltr,
-              keyboardType: TextInputType.number,
-              maxLength: 12,
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))],
-              decoration: InputDecoration(
-                labelText: '${l10n.nationalNumber} (${l10n.optional})',
-                errorText: _errors['national_id'],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
-}
-
-String relationshipLabel(BuildContext context, Relationship relationship) {
-  final l10n = context.l10n;
-  return switch (relationship) {
-    Relationship.self => l10n.relationshipSelf,
-    Relationship.spouse => l10n.relationshipSpouse,
-    Relationship.child => l10n.relationshipChild,
-    Relationship.parent => l10n.relationshipParent,
-    Relationship.sibling => l10n.relationshipSibling,
-    Relationship.other => l10n.relationshipOther,
-  };
 }

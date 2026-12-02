@@ -516,5 +516,16 @@
   "stayLength": "مدة الإقامة",
   "insuranceStartDate": "تاريخ بداية التأمين",
   "chooseZoneFirst": "اختر المنطقة الجغرافية أولًا",
-  "showPrice": "معرفة السعر"
+  "showPrice": "معرفة السعر",
+  "addPersonTitle": "بيانات إضافة شخص",
+  "tripleName": "الاسم الثلاثي",
+  "tripleNameHint": "كما في جواز السفر",
+  "surname": "اللقب",
+  "gender": "الجنس",
+  "nationality": "الجنسية",
+  "birthPlace": "مكان الميلاد",
+  "birthPlaceHint": "مثال: بنغازي",
+  "identityDetails": "بيانات الهوية الشخصية",
+  "tapToChooseDate": "انقر لاختيار التاريخ",
+  "passportInvalid": "أدخل رقم جواز صحيح (أحرف وأرقام إنجليزية)"
 }

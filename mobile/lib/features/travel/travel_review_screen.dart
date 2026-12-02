@@ -78,7 +78,7 @@ class _TravelReviewScreenState extends ConsumerState<TravelReviewScreen> {
                   child: Column(
                     children: [
                       for (final person in selection.travellers)
-                        InfoRow(label: person.fullName, value: person.passportNo ?? '', ltr: true),
+                        InfoRow(label: person.name, value: person.passportNo ?? '', ltr: true),
                     ],
                   ),
                 ),
