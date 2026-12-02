@@ -506,7 +506,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get engineCcInvalid => 'Enter a valid engine size (50 - 10000)';
 
   @override
-  String get travelIssueTitle => 'Travel insurance';
+  String get travelIssueTitle => 'Traveller policy request';
 
   @override
   String get travelStepTrip => 'Step 1 of 3 · Trip and travellers';
@@ -1045,4 +1045,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payloadExampleHint => 'e.g. 3.5';
+
+  @override
+  String get insuredName => 'Insured\'s name';
+
+  @override
+  String get chooseInsuredHint => 'Tap to choose the insured';
+
+  @override
+  String get addInsuredHint => 'Add the insured with +';
+
+  @override
+  String get insuranceDetails => 'Insurance details';
+
+  @override
+  String get geographicZone => 'Geographic zone';
+
+  @override
+  String get stayLength => 'Length of stay';
+
+  @override
+  String get insuranceStartDate => 'Insurance start date';
+
+  @override
+  String get chooseZoneFirst => 'Choose the zone first';
+
+  @override
+  String get showPrice => 'See the price';
 }

@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// No description provided for @travelIssueTitle.
   ///
   /// In ar, this message translates to:
-  /// **'إصدار تأمين سفر'**
+  /// **'طلب وثيقة مسافر'**
   String get travelIssueTitle;
 
   /// No description provided for @travelStepTrip.
@@ -1987,6 +1987,60 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'مثال: 3.5'**
   String get payloadExampleHint;
+
+  /// No description provided for @insuredName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المؤمن'**
+  String get insuredName;
+
+  /// No description provided for @chooseInsuredHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقر لاختيار المؤمن'**
+  String get chooseInsuredHint;
+
+  /// No description provided for @addInsuredHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف المؤمن بزر +'**
+  String get addInsuredHint;
+
+  /// No description provided for @insuranceDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيانات التأمين'**
+  String get insuranceDetails;
+
+  /// No description provided for @geographicZone.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنطقة الجغرافية'**
+  String get geographicZone;
+
+  /// No description provided for @stayLength.
+  ///
+  /// In ar, this message translates to:
+  /// **'مدة الإقامة'**
+  String get stayLength;
+
+  /// No description provided for @insuranceStartDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ بداية التأمين'**
+  String get insuranceStartDate;
+
+  /// No description provided for @chooseZoneFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر المنطقة الجغرافية أولًا'**
+  String get chooseZoneFirst;
+
+  /// No description provided for @showPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'معرفة السعر'**
+  String get showPrice;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -153,7 +153,7 @@
   "viewPolicy": "View policy",
   "motorPriceTitle": "Compulsory insurance price",
   "engineCcInvalid": "Enter a valid engine size (50 - 10000)",
-  "travelIssueTitle": "Travel insurance",
+  "travelIssueTitle": "Traveller policy request",
   "travelStepTrip": "Step 1 of 3 · Trip and travellers",
   "travelPriceTitle": "Travel insurance price",
   "travelUnavailable": "Travel insurance is not available right now. Please contact customer service.",
@@ -315,5 +315,14 @@
   "regulatorUnavailableBody": "The Insurance Supervisory Authority's system is not answering. Try again shortly.",
   "payloadRequired": "Enter the load in tons for this kind of vehicle",
   "officialTariffNote": "Price from the Insurance Supervisory Authority's tariff: the same amount at issue.",
-  "payloadExampleHint": "e.g. 3.5"
+  "payloadExampleHint": "e.g. 3.5",
+  "insuredName": "Insured's name",
+  "chooseInsuredHint": "Tap to choose the insured",
+  "addInsuredHint": "Add the insured with +",
+  "insuranceDetails": "Insurance details",
+  "geographicZone": "Geographic zone",
+  "stayLength": "Length of stay",
+  "insuranceStartDate": "Insurance start date",
+  "chooseZoneFirst": "Choose the zone first",
+  "showPrice": "See the price"
 }

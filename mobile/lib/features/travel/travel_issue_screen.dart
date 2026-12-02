@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
@@ -10,7 +11,8 @@ import '../persons/persons_repository.dart';
 import 'travel_models.dart';
 import 'travel_repository.dart';
 
-/// Travel step 1: destination, trip length, start date and travellers.
+/// Travel request, step 1: the insured person, then the trip (zone, length of stay, start date).
+/// "Know the price" opens the review with the total and the issue button. One insured per policy.
 class TravelIssueScreen extends ConsumerWidget {
   const TravelIssueScreen({super.key, this.initialZone, this.initialDays});
 
@@ -46,20 +48,15 @@ class _TravelForm extends ConsumerStatefulWidget {
 }
 
 class _TravelFormState extends ConsumerState<_TravelForm> {
-  late TravelZone _zone = widget.options.zone(widget.initialZone ?? '') ?? widget.options.zones.first;
-  late int _days = widget.initialDays ?? _zone.durations.first.days;
+  final _formKey = GlobalKey<FormState>();
+
+  late TravelZone? _zone = widget.options.zone(widget.initialZone ?? '');
+  late int? _days = _zone?.duration(widget.initialDays ?? 0)?.days;
   DateTime _startDate = DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
 
-  /// null until the customer changes the selection: the first saved person (usually the account
-  /// holder) is selected by default.
-  Set<int>? _selected;
-
-  TravelDuration get _duration => _zone.duration(_days) ?? _zone.durations.first;
-
-  void _selectZone(TravelZone zone) => setState(() {
-    _zone = zone;
-    if (zone.duration(_days) == null) _days = zone.durations.first.days;
-  });
+  /// The insured; the account holder by default once the list is loaded.
+  int? _personId;
+  bool _personChosen = false;
 
   Future<void> _pickStartDate() async {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -72,10 +69,29 @@ class _TravelFormState extends ConsumerState<_TravelForm> {
     if (picked != null) setState(() => _startDate = picked);
   }
 
-  void _continue(List<Person> travellers) {
+  /// "+": add a person and select them.
+  Future<void> _addPerson() async {
+    final added = await context.push<Person>('/persons/new');
+    if (added != null && mounted) {
+      setState(() {
+        _personId = added.id;
+        _personChosen = true;
+      });
+    }
+  }
+
+  void _showPrice(Person? insured) {
+    if (!_formKey.currentState!.validate() || insured == null || !insured.canTravel) return;
+
+    final zone = _zone!;
     context.push(
       '/travel/review',
-      extra: TravelSelection(zone: _zone, duration: _duration, startDate: _startDate, travellers: travellers),
+      extra: TravelSelection(
+        zone: zone,
+        duration: zone.duration(_days!)!,
+        startDate: _startDate,
+        travellers: [insured],
+      ),
     );
   }
 
@@ -84,114 +100,155 @@ class _TravelFormState extends ConsumerState<_TravelForm> {
     final l10n = context.l10n;
     final persons = ref.watch(personsProvider);
     final all = persons.asData?.value ?? const <Person>[];
-    final selectedIds = _selected ?? {if (all.isNotEmpty) all.first.id};
-    final travellers = [
-      for (final person in all)
-        if (selectedIds.contains(person.id)) person,
-    ];
-    final missingPassport = travellers.where((p) => !p.canTravel).toList();
-    final canContinue = travellers.isNotEmpty && missingPassport.isEmpty;
-    final total = _duration.pricePerTraveller * travellers.length;
+    final selectedId = _personChosen ? _personId : (_personId ?? all.firstOrNull?.id);
+    final insured = all.where((p) => p.id == selectedId).firstOrNull;
+    final zone = _zone;
+    String? required(Object? value) => value == null ? l10n.requiredField : null;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.travelIssueTitle)),
       bottomNavigationBar: BottomActionBar(
-        caption: travellersLabel(context, travellers.length),
-        amount: formatMoney(context, amount(total)),
-        button: PrimaryButton(label: l10n.continueLabel, onPressed: canContinue ? () => _continue(travellers) : null),
+        button: PrimaryButton(label: l10n.showPrice, onPressed: persons.hasValue ? () => _showPrice(insured) : null),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          StepHeader(step: 1, total: 3, label: l10n.travelStepTrip),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            NoticeBanner(title: l10n.notice, message: l10n.checkBeforeSending),
+            SectionTitle(l10n.insuredDetails),
+            FormSection(
               children: [
-                SectionTitle(l10n.destination),
-                for (final zone in widget.options.zones) ...[
-                  OptionTile(
-                    title: zone.label,
-                    subtitle: zone.description,
-                    selected: zone.value == _zone.value,
-                    onTap: () => _selectZone(zone),
-                    trailing: Text(
-                      l10n.fromPrice(formatMoney(context, amount(zone.startingPrice))),
+                LabeledField(
+                  required: true,
+                  label: l10n.insuredName,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: AsyncView(
+                          value: persons,
+                          onRetry: () => ref.invalidate(personsProvider),
+                          // A new field when the selection is set from outside (after "+").
+                          builder: (list) => KeyedSubtree(
+                            key: ValueKey('insured-$selectedId-${list.length}'),
+                            child: ChoiceField(
+                              key: const ValueKey('insured'),
+                              title: l10n.insuredName,
+                              options: [for (final person in list) (value: '${person.id}', label: person.fullName)],
+                              value: selectedId?.toString(),
+                              hint: list.isEmpty ? l10n.addInsuredHint : l10n.chooseInsuredHint,
+                              validator: required,
+                              onChanged: (value) => setState(() {
+                                _personId = int.tryParse(value);
+                                _personChosen = true;
+                              }),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      SizedBox.square(
+                        dimension: 52,
+                        child: IconButton.filled(
+                          key: const ValueKey('add-insured'),
+                          tooltip: l10n.addPerson,
+                          style: IconButton.styleFrom(
+                            backgroundColor: AppColors.navy,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: _addPerson,
+                          icon: const Icon(Icons.add, size: 26),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (insured != null && !insured.canTravel)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: NoticeBanner(
+                      icon: Icons.badge_outlined,
+                      message: l10n.passportRequiredFor(insured.fullName),
+                      action: TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
+                        onPressed: () => context.push('/persons/${insured.id}/edit', extra: insured),
+                        child: Text(l10n.addPassport),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            SectionTitle(l10n.insuranceDetails),
+            FormSection(
+              children: [
+                LabeledField(
+                  required: true,
+                  label: l10n.geographicZone,
+                  child: ChoiceField(
+                    key: const ValueKey('zone'),
+                    title: l10n.geographicZone,
+                    options: [for (final z in widget.options.zones) (value: z.value, label: z.label)],
+                    value: zone?.value,
+                    validator: required,
+                    onChanged: (value) => setState(() {
+                      _zone = widget.options.zone(value);
+                      if (_zone?.duration(_days ?? 0) == null) _days = null;
+                    }),
+                  ),
+                ),
+                LabeledField(
+                  required: true,
+                  label: l10n.stayLength,
+                  // Each zone has its own lengths: a new field when the zone changes.
+                  child: KeyedSubtree(
+                    key: ValueKey('days-${zone?.value}-$_days'),
+                    child: ChoiceField(
+                      key: const ValueKey('days'),
+                      title: l10n.stayLength,
+                      options: [
+                        for (final d in zone?.durations ?? const <TravelDuration>[])
+                          (value: '${d.days}', label: daysLabel(context, d.days)),
+                      ],
+                      value: _days?.toString(),
+                      hint: zone == null ? l10n.chooseZoneFirst : null,
+                      validator: required,
+                      onChanged: (value) => setState(() => _days = int.tryParse(value)),
+                    ),
+                  ),
+                ),
+                LabeledField(
+                  required: true,
+                  label: l10n.insuranceStartDate,
+                  child: InkWell(
+                    key: const ValueKey('start-date'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _pickStartDate,
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        suffixIcon: Icon(Icons.calendar_month_outlined, color: AppColors.navy),
+                      ),
+                      child: Text(
+                        '${formatDate(context, isoDate(_startDate))} - '
+                        '${DateFormat.EEEE(Localizations.localeOf(context).languageCode).format(_startDate)}',
+                        style: const TextStyle(fontSize: 15),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_days != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(
+                      l10n.coverageEndsOn(formatDate(context, isoDate(_startDate.add(Duration(days: _days! - 1))))),
                       style: const TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                ],
-                SectionTitle(l10n.tripLength, padding: const EdgeInsets.fromLTRB(0, 14, 0, 10)),
-                ChoiceChips<int>(
-                  expand: _zone.durations.length <= 4,
-                  options: [for (final d in _zone.durations) (d.days, daysLabel(context, d.days))],
-                  selected: _days,
-                  onSelected: (days) => setState(() => _days = days),
-                ),
-                const SizedBox(height: 10),
-                FieldBox(
-                  label: l10n.travelDate,
-                  value: formatDate(context, isoDate(_startDate)),
-                  icon: Icons.calendar_today_outlined,
-                  onTap: _pickStartDate,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    l10n.coverageEndsOn(formatDate(context, isoDate(_startDate.add(Duration(days: _days - 1))))),
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                  ),
-                ),
-                SectionTitle(
-                  l10n.travellers,
-                  trailing: TextButton(onPressed: () => context.push('/persons/new'), child: Text(l10n.addPerson)),
-                ),
-                AsyncView(
-                  value: persons,
-                  onRetry: () => ref.invalidate(personsProvider),
-                  builder: (list) => list.isEmpty
-                      ? NoticeBanner(tone: StatusTone.info, message: l10n.addTravellersHint)
-                      : ListGroup(
-                          children: [
-                            for (final person in list)
-                              CheckRow(
-                                title: person.fullName,
-                                checked: selectedIds.contains(person.id),
-                                trailing: Text(
-                                  person.canTravel ? person.relationshipLabel : l10n.passportMissing,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: person.canTravel ? AppColors.muted : AppColors.warning,
-                                  ),
-                                ),
-                                onChanged: (checked) => setState(() {
-                                  final ids = {...selectedIds};
-                                  checked ? ids.add(person.id) : ids.remove(person.id);
-                                  _selected = ids;
-                                }),
-                              ),
-                          ],
-                        ),
-                ),
-                if (missingPassport.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  NoticeBanner(
-                    icon: Icons.badge_outlined,
-                    message: l10n.passportRequiredFor(missingPassport.map((p) => p.fullName).join('، ')),
-                    action: TextButton(
-                      style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
-                      onPressed: () =>
-                          context.push('/persons/${missingPassport.first.id}/edit', extra: missingPassport.first),
-                      child: Text(l10n.addPassport),
-                    ),
-                  ),
-                ],
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

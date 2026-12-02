@@ -86,11 +86,12 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
 
     try {
       final repository = ref.read(personsRepositoryProvider);
-      _editing ? await repository.update(widget.person!.id, input) : await repository.create(input);
+      final saved = _editing ? await repository.update(widget.person!.id, input) : await repository.create(input);
       ref.invalidate(personsProvider);
       if (!mounted) return;
       showMessage(context, _editing ? l10n.personUpdated : l10n.personAdded);
-      context.pop();
+      // The caller (e.g. the travel request) can select the person it just added.
+      context.pop(saved);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _errors = {for (final field in _fields) field: e.fieldError(field)});

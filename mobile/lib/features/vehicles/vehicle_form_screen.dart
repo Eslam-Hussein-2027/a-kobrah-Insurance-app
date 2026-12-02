@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/l10n.dart';
 import '../../core/text_input.dart';
-import '../../core/theme.dart';
 import '../../shared/widgets.dart';
 import '../auth/auth_controller.dart';
 import 'regulator_class_fields.dart';
@@ -177,7 +176,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
             children: [
               NoticeBanner(title: l10n.notice, message: l10n.checkBeforeSending),
               SectionTitle(l10n.insuredDetails),
-              _Section(
+              FormSection(
                 children: [
                   LabeledField(
                     required: true,
@@ -204,7 +203,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
               ),
               if (options.regulator case final regulator?) ...[
                 SectionTitle(l10n.regulatorClassTitle),
-                _Section(
+                FormSection(
                   children: [
                     RegulatorClassFields(
                       options: regulator,
@@ -222,7 +221,7 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
                 ),
               ],
               SectionTitle(l10n.vehicleDetails),
-              _Section(
+              FormSection(
                 children: [
                   LabeledField(
                     required: true,
@@ -405,26 +404,6 @@ class _VehicleFormScreenState extends ConsumerState<VehicleFormScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// White card holding a group of fields.
-class _Section extends StatelessWidget {
-  const _Section({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 2),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }
 }

@@ -209,7 +209,7 @@
   "viewPolicy": "عرض الوثيقة",
   "motorPriceTitle": "اعرف سعر التأمين الإجباري",
   "engineCcInvalid": "أدخل سعة محرك صحيحة (50 - 10000)",
-  "travelIssueTitle": "إصدار تأمين سفر",
+  "travelIssueTitle": "طلب وثيقة مسافر",
   "travelStepTrip": "الخطوة 1 من 3 · الرحلة والمسافرون",
   "travelPriceTitle": "اعرف سعر تأمين السفر",
   "travelUnavailable": "تأمين السفر غير متاح حاليًا، تواصل مع خدمة العملاء.",
@@ -507,5 +507,14 @@
   "regulatorUnavailableBody": "منظومة هيئة الإشراف على التأمين لا ترد الآن. حاول مرة أخرى بعد قليل.",
   "payloadRequired": "أدخل الحمولة بالطن لهذا النوع من المركبات",
   "officialTariffNote": "السعر حسب تعرفة هيئة الإشراف على التأمين، وهو نفس المبلغ عند الإصدار.",
-  "payloadExampleHint": "مثال: 3.5"
+  "payloadExampleHint": "مثال: 3.5",
+  "insuredName": "اسم المؤمن",
+  "chooseInsuredHint": "انقر لاختيار المؤمن",
+  "addInsuredHint": "أضف المؤمن بزر +",
+  "insuranceDetails": "بيانات التأمين",
+  "geographicZone": "المنطقة الجغرافية",
+  "stayLength": "مدة الإقامة",
+  "insuranceStartDate": "تاريخ بداية التأمين",
+  "chooseZoneFirst": "اختر المنطقة الجغرافية أولًا",
+  "showPrice": "معرفة السعر"
 }

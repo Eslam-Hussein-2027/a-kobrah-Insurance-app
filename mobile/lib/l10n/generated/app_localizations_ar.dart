@@ -506,7 +506,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get engineCcInvalid => 'أدخل سعة محرك صحيحة (50 - 10000)';
 
   @override
-  String get travelIssueTitle => 'إصدار تأمين سفر';
+  String get travelIssueTitle => 'طلب وثيقة مسافر';
 
   @override
   String get travelStepTrip => 'الخطوة 1 من 3 · الرحلة والمسافرون';
@@ -1052,4 +1052,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get payloadExampleHint => 'مثال: 3.5';
+
+  @override
+  String get insuredName => 'اسم المؤمن';
+
+  @override
+  String get chooseInsuredHint => 'انقر لاختيار المؤمن';
+
+  @override
+  String get addInsuredHint => 'أضف المؤمن بزر +';
+
+  @override
+  String get insuranceDetails => 'بيانات التأمين';
+
+  @override
+  String get geographicZone => 'المنطقة الجغرافية';
+
+  @override
+  String get stayLength => 'مدة الإقامة';
+
+  @override
+  String get insuranceStartDate => 'تاريخ بداية التأمين';
+
+  @override
+  String get chooseZoneFirst => 'اختر المنطقة الجغرافية أولًا';
+
+  @override
+  String get showPrice => 'معرفة السعر';
 }

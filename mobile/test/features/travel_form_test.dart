@@ -6,10 +6,12 @@ import 'package:akobrah_insurance/features/persons/persons_repository.dart';
 import 'package:akobrah_insurance/features/travel/travel_issue_screen.dart';
 import 'package:akobrah_insurance/features/travel/travel_models.dart';
 import 'package:akobrah_insurance/features/travel/travel_repository.dart';
+import 'package:akobrah_insurance/shared/widgets.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 class FakeTravelRepository extends TravelRepository {
   FakeTravelRepository() : super(ApiClient(Dio()));
@@ -29,7 +31,7 @@ class FakeTravelRepository extends TravelRepository {
         value: 'schengen',
         label: 'أوروبا (شنغن)',
         description: 'دول منطقة شنغن',
-        durations: [TravelDuration(days: 7, pricePerTraveller: 60), TravelDuration(days: 15, pricePerTraveller: 85)],
+        durations: [TravelDuration(days: 15, pricePerTraveller: 85), TravelDuration(days: 30, pricePerTraveller: 120)],
       ),
     ],
   );
@@ -38,9 +40,8 @@ class FakeTravelRepository extends TravelRepository {
 class FakePersonsRepository extends PersonsRepository {
   FakePersonsRepository() : super(ApiClient(Dio()));
 
-  @override
-  Future<List<Person>> list() async => const [
-    Person(
+  final people = <Person>[
+    const Person(
       id: 1,
       fullName: 'أحمد الشريف',
       relationship: Relationship.self,
@@ -49,7 +50,7 @@ class FakePersonsRepository extends PersonsRepository {
       age: 38,
       passportNo: 'LY1234567',
     ),
-    Person(
+    const Person(
       id: 2,
       fullName: 'سارة محمد',
       relationship: Relationship.spouse,
@@ -58,57 +59,156 @@ class FakePersonsRepository extends PersonsRepository {
       age: 35,
     ),
   ];
+
+  @override
+  Future<List<Person>> list() async => [...people];
+}
+
+const _added = Person(
+  id: 3,
+  fullName: 'منى علي',
+  relationship: Relationship.child,
+  relationshipLabel: 'ابن / ابنة',
+  birthDate: '2015-02-01',
+  age: 11,
+  passportNo: 'LY7654321',
+);
+
+/// Stands in for the person form: saves and returns the new person.
+class _AddPersonPage extends ConsumerWidget {
+  const _AddPersonPage(this.repository);
+
+  final FakePersonsRepository repository;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    body: TextButton(
+      onPressed: () {
+        repository.people.add(_added);
+        ref.invalidate(personsProvider);
+        context.pop(_added);
+      },
+      child: const Text('save person'),
+    ),
+  );
 }
 
 Future<void> _pump(WidgetTester tester) async {
-  await tester.binding.setSurfaceSize(const Size(420, 1600));
+  await tester.binding.setSurfaceSize(const Size(420, 1400));
+  final persons = FakePersonsRepository();
+  final router = GoRouter(
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => const TravelIssueScreen()),
+      GoRoute(
+        path: '/travel/review',
+        builder: (_, state) {
+          final selection = state.extra! as TravelSelection;
+          return Text(
+            'review ${selection.zone.value} ${selection.duration.days} '
+            '${selection.travellers.map((p) => p.id).join(',')} ${amount(selection.total)}',
+          );
+        },
+      ),
+      GoRoute(path: '/persons/new', builder: (_, _) => _AddPersonPage(persons)),
+      GoRoute(path: '/persons/:id/edit', builder: (_, _) => const Text('edit person')),
+    ],
+  );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         travelRepositoryProvider.overrideWithValue(FakeTravelRepository()),
-        personsRepositoryProvider.overrideWithValue(FakePersonsRepository()),
+        personsRepositoryProvider.overrideWithValue(persons),
       ],
-      child: MaterialApp(
+      child: MaterialApp.router(
         theme: AppTheme.light(),
         locale: const Locale('ar'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const TravelIssueScreen(initialZone: 'schengen', initialDays: 15),
+        routerConfig: router,
       ),
     ),
   );
   await tester.pumpAndSettle();
 }
 
-FilledButton _continueButton(WidgetTester tester) =>
-    tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'متابعة'));
+Future<void> _choose(WidgetTester tester, String field, String option) async {
+  await tester.tap(find.byKey(ValueKey(field)));
+  await tester.pumpAndSettle();
+  await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text(option)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _showPrice(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(PrimaryButton, 'معرفة السعر'));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('first person is pre-selected and the total follows zone and trip length', (tester) async {
+  testWidgets('the form looks like the request: insured, zone, length of stay, start date', (tester) async {
     await _pump(tester);
 
-    expect(find.text('مسافر واحد'), findsOneWidget);
-    expect(find.text('85.00 د.ل'), findsOneWidget);
-    expect(_continueButton(tester).onPressed, isNotNull);
+    expect(find.text('طلب وثيقة مسافر'), findsOneWidget);
+    expect(find.text('تنبيه'), findsOneWidget);
+    expect(find.text('بيانات المؤمن'), findsOneWidget);
+    expect(find.text('بيانات التأمين'), findsOneWidget);
+    expect(find.text('أحمد الشريف'), findsOneWidget); // the account holder by default
+    expect(find.text('اختر المنطقة الجغرافية أولًا'), findsOneWidget);
 
-    await tester.tap(find.text('الدول العربية'));
-    await tester.pumpAndSettle();
-    expect(find.text('50.00 د.ل'), findsOneWidget);
-
-    await tester.tap(find.text('7 أيام'));
-    await tester.pumpAndSettle();
-    expect(find.text('35.00 د.ل'), findsOneWidget);
+    // Zone and length of stay are required.
+    await _showPrice(tester);
+    expect(find.text('هذا الحقل مطلوب'), findsNWidgets(2));
+    expect(find.textContaining('review'), findsNothing);
   });
 
-  testWidgets('a traveller without a passport blocks the next step', (tester) async {
+  testWidgets('"معرفة السعر" opens the price for the chosen insured and trip', (tester) async {
     await _pump(tester);
 
-    await tester.tap(find.text('سارة محمد'));
+    await _choose(tester, 'zone', 'أوروبا (شنغن)');
+    await _choose(tester, 'days', '30 يومًا');
+    await _showPrice(tester);
+
+    expect(find.text('review schengen 30 1 120.00'), findsOneWidget);
+  });
+
+  testWidgets('another zone asks for its own length of stay', (tester) async {
+    await _pump(tester);
+
+    await _choose(tester, 'zone', 'أوروبا (شنغن)');
+    await _choose(tester, 'days', '30 يومًا');
+    await _choose(tester, 'zone', 'الدول العربية'); // has no 30 days
+    await _showPrice(tester);
+
+    expect(find.text('هذا الحقل مطلوب'), findsOneWidget);
+    await _choose(tester, 'days', '7 أيام');
+    await _showPrice(tester);
+    expect(find.text('review arab 7 1 35.00'), findsOneWidget);
+  });
+
+  testWidgets('an insured without a passport cannot continue', (tester) async {
+    await _pump(tester);
+
+    await _choose(tester, 'insured', 'سارة محمد');
+    await _choose(tester, 'zone', 'الدول العربية');
+    await _choose(tester, 'days', '15 يومًا');
+
+    expect(find.text('يرجى إضافة رقم جواز السفر لـ: سارة محمد'), findsOneWidget);
+    await _showPrice(tester);
+    expect(find.textContaining('review'), findsNothing);
+  });
+
+  testWidgets('"+" adds a person and selects them', (tester) async {
+    await _pump(tester);
+
+    await tester.tap(find.byKey(const ValueKey('add-insured')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('save person'));
     await tester.pumpAndSettle();
 
-    expect(find.text('مسافران'), findsOneWidget);
-    expect(find.text('170.00 د.ل'), findsOneWidget);
-    expect(find.text('يرجى إضافة رقم جواز السفر لـ: سارة محمد'), findsOneWidget);
-    expect(_continueButton(tester).onPressed, isNull);
+    expect(find.text('منى علي'), findsOneWidget);
+
+    await _choose(tester, 'zone', 'الدول العربية');
+    await _choose(tester, 'days', '15 يومًا');
+    await _showPrice(tester);
+    expect(find.text('review arab 15 3 50.00'), findsOneWidget);
   });
 }

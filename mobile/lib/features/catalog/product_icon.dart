@@ -15,6 +15,7 @@ IconData productIcon(String key) => switch (key) {
 /// (sources and renderer in tool/icons/products/). Products without one use [productIcon].
 String? productLineIcon(String code) => switch (code) {
   'motor' => 'assets/images/products/motor.png',
+  'travel' => 'assets/images/products/travel.png',
   'marine_cargo' => 'assets/images/products/marine_cargo.png',
   _ => null,
 };

@@ -656,3 +656,23 @@ class PriceCard extends StatelessWidget {
     );
   }
 }
+
+/// White card holding a group of form fields (vehicle form, travel request).
+class FormSection extends StatelessWidget {
+  const FormSection({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 2),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+  }
+}

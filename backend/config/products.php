@@ -21,7 +21,7 @@
 
 return [
 
-    'offered' => ['motor', 'marine_cargo'],
+    'offered' => ['motor', 'travel', 'marine_cargo'],
 
     'items' => [
 
