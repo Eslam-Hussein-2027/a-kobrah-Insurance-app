@@ -375,6 +375,23 @@ class EuroAssistTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_check_command_explains_a_refused_login_without_showing_it(): void
+    {
+        config(['insurance.euroassist.password' => 'wrong-password ']);
+
+        $this->artisan('euroassist:check')
+            ->expectsOutputToContain('login: unauthorized — Euro Assist API 401 (unauthorized): Username or Password is incorrect')
+            ->expectsOutputToContain('EUROASSIST_USERNAME: 8 characters')
+            ->expectsOutputToContain('EUROASSIST_PASSWORD: 15 characters')
+            ->expectsOutputToContain('EUROASSIST_PASSWORD starts or ends with a space: remove it.')
+            ->doesntExpectOutputToContain('wrong-password')
+            ->expectsOutputToContain('Try the same username and password on the Swagger page')
+            ->assertFailed();
+
+        // One try: another address would not help.
+        $this->assertSame(['POST /api/Login/Login'], $this->calls);
+    }
+
     public function test_check_command_explains_an_address_that_does_not_answer(): void
     {
         // As seen from the office: the portal has no API, the API host does not answer.
@@ -461,7 +478,9 @@ class EuroAssistTest extends TestCase
             if ($path !== '/api/Login/Login') {
                 $this->assertSame(['Bearer jwt-'.$this->callCount('POST /api/Login/Login')], $request->header('Authorization'));
             } else {
-                $this->assertSame(['username' => 'alarabia', 'password' => 'secret-password'], $request->data());
+                if ($request->data() !== ['username' => 'alarabia', 'password' => 'secret-password']) {
+                    return Http::response('Username or Password is incorrect', 401);
+                }
             }
 
             return match (true) {

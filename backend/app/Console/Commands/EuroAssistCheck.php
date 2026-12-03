@@ -113,11 +113,56 @@ class EuroAssistCheck extends Command
             ? ': check EUROASSIST_USERNAME and EUROASSIST_PASSWORD.'
             : '. Check the address with Euro Assist (EUROASSIST_BASE_URL).'));
 
+        if ($last?->type === EuroAssistErrorType::Unauthorized) {
+            $this->explainCredentials();
+        }
+
         foreach ($noAnswer as $host) {
             $this->warn("  {$host} did not answer at all: it may only accept known IP addresses. Ask Euro Assist to allow this computer's (and later the server's) public IP address, and to confirm the API address.");
         }
 
         return null;
+    }
+
+    /**
+     * Refused username or password: what was read from .env, without showing it (lengths, spaces, lines
+     * written twice, characters .env changes inside double quotes).
+     */
+    private function explainCredentials(): void
+    {
+        $values = [
+            'EUROASSIST_USERNAME' => (string) config('insurance.euroassist.username'),
+            'EUROASSIST_PASSWORD' => (string) config('insurance.euroassist.password'),
+        ];
+        $file = app()->environmentFilePath();
+        $lines = is_file($file) ? (file($file, FILE_IGNORE_NEW_LINES) ?: []) : [];
+
+        $this->line('  What the app read from .env (values not shown):');
+
+        foreach ($values as $key => $value) {
+            $this->line(sprintf('    %s: %d characters', $key, mb_strlen($value)));
+
+            if ($value !== trim($value)) {
+                $this->warn("    {$key} starts or ends with a space: remove it.");
+            }
+
+            $written = array_values(array_filter($lines, fn (string $line) => preg_match('/^\s*'.$key.'\s*=/', $line) === 1));
+
+            if (count($written) > 1) {
+                $this->warn("    {$key} is written ".count($written).' times in .env: only the first one is used. Delete the extra lines.');
+            }
+
+            if ($written !== []) {
+                $raw = trim((string) preg_replace('/^\s*'.$key.'\s*=/', '', $written[0]));
+
+                if (preg_match('/^"(.*)"$/s', $raw, $match) === 1 && $match[1] !== $value) {
+                    $this->warn("    {$key} contains \\ or \$, which change inside double quotes: write it between single quotes ' ' instead.");
+                }
+            }
+        }
+
+        $this->line('  Try the same username and password on the Swagger page (Login → Try it out → Execute).');
+        $this->line('  Refused there too: ask Euro Assist for the API account (the portal account may not work for the API).');
     }
 
     /**
