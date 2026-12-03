@@ -18,6 +18,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -47,6 +48,9 @@ class EuroAssistTest extends TestCase
     /** @var array<string, string> host => "iis" (an ASP.NET 404 page) or "down" (no answer) */
     private array $hosts = [];
 
+    /** The next connections to Euro Assist that time out before opening (as seen from Libya). */
+    private int $dropped = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -55,6 +59,7 @@ class EuroAssistTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-11-24 10:00:00'));
         $this->seed(TravelRateSeeder::class);
         Storage::fake('local');
+        Sleep::fake();
 
         config([
             // Publishing needs real payments (office payments are used below).
@@ -235,6 +240,41 @@ class EuroAssistTest extends TestCase
         $this->price()
             ->assertStatus(503)
             ->assertJsonPath('message', 'تعذّر الاتصال بمنظومة تأمين السفر الآن. حاول مرة أخرى بعد قليل.');
+    }
+
+    public function test_a_connection_that_does_not_open_is_tried_again(): void
+    {
+        // Login, their lists and the draft each lose their first two connections.
+        $this->dropped = 2;
+        $this->price()->assertOk();
+        $this->assertSame(['POST /api/Login/Login', 'GET /Policy/getPloiciesLookUps', 'POST /Policy/Create%20Policy'], $this->calls);
+
+        // Three tries in all: then the customer is asked to try later.
+        $this->dropped = 3;
+        $this->price(['days' => 30])->assertStatus(503);
+        $this->assertSame(1, $this->callCount('POST /Policy/Create%20Policy'));
+
+        // Waiting for an answer that never came is not retried: the request may have reached them.
+        $this->createAnswer = fn () => throw new ConnectionException('cURL error 28: Operation timed out after 30001 milliseconds with 0 bytes received');
+        $this->price(['start_date' => '2026-12-02'])->assertStatus(503);
+        $this->assertSame(2, $this->callCount('POST /Policy/Create%20Policy'));
+    }
+
+    public function test_check_command_explains_a_connection_that_drops_after_the_login(): void
+    {
+        $this->artisan('euroassist:check')->assertSuccessful();
+        $this->dropped = 0;
+
+        // As seen from the office: the login works, the next request does not get through.
+        Http::fake(fn (Request $request) => str_ends_with($request->url(), '/api/Login/Login')
+            ? Http::response(['token' => 'jwt-1', 'expiresOn' => now()->addHour()->toIso8601ZuluString()])
+            : throw new ConnectionException('cURL error 28: Connection timed out after 8003 milliseconds'));
+
+        $this->artisan('euroassist:check')
+            ->expectsOutputToContain('Login: accepted')
+            ->expectsOutputToContain('travelpolicy-api.euro-assist.com accepted the login, then did not answer (each request was tried 3 times)')
+            ->expectsOutputToContain('Test-NetConnection travelpolicy-api.euro-assist.com -Port 443')
+            ->assertFailed();
     }
 
     public function test_an_expired_token_is_renewed_once(): void
@@ -513,7 +553,7 @@ class EuroAssistTest extends TestCase
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
             $call = $request->method().' '.$path;
 
-            if (($this->hosts[$host] ?? null) === 'down') {
+            if (($this->hosts[$host] ?? null) === 'down' || ($this->dropped > 0 && $this->dropped-- > 0)) {
                 throw new ConnectionException('cURL error 28: Connection timed out after 10000 milliseconds');
             }
 

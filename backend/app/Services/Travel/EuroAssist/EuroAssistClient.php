@@ -3,11 +3,14 @@
 namespace App\Services\Travel\EuroAssist;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 /**
@@ -20,7 +23,8 @@ use Throwable;
  *   GET  /Policy/pdf/generate/{id}            the certificate (PDF bytes)
  *   GET  /api/Policy/verify                   public check by passport and policy number
  *
- * The password and the token are never logged. Nothing is retried here except one new login on a 401.
+ * The password and the token are never logged. Retried here: a connection that could not be opened (nothing
+ * reached them, so even Create Policy is safe to send again), and one new login on a 401.
  */
 class EuroAssistClient
 {
@@ -34,6 +38,8 @@ class EuroAssistClient
         private readonly string $policyPath = 'Policy',
         /** Their lists (countries, relationships…) are kept this long: every price needs them. */
         private readonly int $lookupsMinutes = 720,
+        /** More tries when the connection could not be opened (seen from Libya: one try in a few is dropped). */
+        private readonly int $connectRetries = 2,
     ) {}
 
     public function isConfigured(): bool
@@ -49,7 +55,7 @@ class EuroAssistClient
     /** A copy talking to another address (used by euroassist:check to find the right one). */
     public function withAddress(string $baseUrl, string $policyPath): self
     {
-        return new self($baseUrl, $this->username, $this->password, $this->cache, $this->timeoutSeconds, $policyPath, $this->lookupsMinutes);
+        return new self($baseUrl, $this->username, $this->password, $this->cache, $this->timeoutSeconds, $policyPath, $this->lookupsMinutes, $this->connectRetries);
     }
 
     /**
@@ -168,14 +174,10 @@ class EuroAssistClient
      */
     public function verify(string $passportNo, string $policyNo): ?array
     {
-        try {
-            $response = $this->http($this->timeoutSeconds)->get('api/Policy/verify', [
-                'passportNo' => $passportNo,
-                'policyNo' => $policyNo,
-            ]);
-        } catch (ConnectionException $exception) {
-            throw EuroAssistException::connectionFailed($exception);
-        }
+        $response = $this->send(fn () => $this->http($this->timeoutSeconds)->get('api/Policy/verify', [
+            'passportNo' => $passportNo,
+            'policyNo' => $policyNo,
+        ]));
 
         if ($response->status() === 404) {
             return null;
@@ -208,19 +210,17 @@ class EuroAssistClient
      */
     private function call(string $method, string $path, ?array $body = null, string $accept = 'application/json', bool $renewed = false): Response
     {
-        $request = $this->http($this->timeoutSeconds)
-            ->withToken($this->token())
-            ->accept($accept);
+        $token = $this->token();
 
-        try {
-            $response = match ($method) {
+        $response = $this->send(function () use ($method, $path, $body, $accept, $token) {
+            $request = $this->http($this->timeoutSeconds)->withToken($token)->accept($accept);
+
+            return match ($method) {
                 'get' => $request->get($path),
                 'put' => $request->put($path, $body ?? []),
                 default => $request->post($path, $body ?? []),
             };
-        } catch (ConnectionException $exception) {
-            throw EuroAssistException::connectionFailed($exception);
-        }
+        });
 
         // The cached token expired early: log in again once.
         if ($response->status() === 401 && ! $renewed) {
@@ -251,14 +251,10 @@ class EuroAssistClient
             return $cached;
         }
 
-        try {
-            $response = $this->http($this->timeoutSeconds)->post('api/Login/Login', [
-                'username' => (string) $this->username,
-                'password' => (string) $this->password,
-            ]);
-        } catch (ConnectionException $exception) {
-            throw EuroAssistException::connectionFailed($exception);
-        }
+        $response = $this->send(fn () => $this->http($this->timeoutSeconds)->post('api/Login/Login', [
+            'username' => (string) $this->username,
+            'password' => (string) $this->password,
+        ]));
 
         if ($response->failed()) {
             throw EuroAssistException::fromResponse($response);
@@ -306,12 +302,47 @@ class EuroAssistClient
         return 'euroassist:token:'.substr(hash('sha256', $this->baseUrl().'|'.$this->username.'|'.$this->password), 0, 16);
     }
 
+    /**
+     * One request, tried again when the connection could not be opened. A timeout while waiting for their
+     * answer is not retried here: the request may have reached them.
+     *
+     * @param  Closure(): Response  $send
+     *
+     * @throws EuroAssistException
+     */
+    private function send(Closure $send): Response
+    {
+        for ($try = 0; ; $try++) {
+            try {
+                return $send();
+            } catch (ConnectionException $exception) {
+                if ($try >= $this->connectRetries || ! self::neverConnected($exception)) {
+                    throw EuroAssistException::connectionFailed($exception);
+                }
+
+                Log::info('Euro Assist: connection not opened, trying again', ['try' => $try + 2, 'error' => $exception->getMessage()]);
+                Sleep::for(300 * ($try + 1))->milliseconds();
+            }
+        }
+    }
+
+    /** cURL could not resolve, reach or open TLS to their server: nothing was sent. */
+    private static function neverConnected(ConnectionException $exception): bool
+    {
+        $message = $exception->getMessage();
+
+        return preg_match('/cURL error (6|7|35):/', $message) === 1
+            || str_contains($message, 'Connection timed out after')
+            || str_contains($message, 'Resolving timed out after')
+            || str_contains($message, 'Failed to connect to');
+    }
+
     private function http(int $timeout): PendingRequest
     {
         return Http::baseUrl($this->baseUrl())
             ->acceptJson()
             ->asJson()
-            ->connectTimeout(min(10, $timeout))
+            ->connectTimeout(min(8, $timeout))
             ->timeout($timeout);
     }
 

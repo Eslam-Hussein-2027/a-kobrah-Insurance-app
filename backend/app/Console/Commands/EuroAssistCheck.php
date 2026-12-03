@@ -184,6 +184,7 @@ class EuroAssistCheck extends Command
     private function findLookups(EuroAssistClient $client): array
     {
         $configured = (string) config('insurance.euroassist.policy_path');
+        $last = null;
 
         foreach (array_values(array_unique([$configured, 'Policy', 'api/Policy'])) as $path) {
             $candidate = $client->withAddress($client->baseUrl(), $path);
@@ -191,6 +192,7 @@ class EuroAssistCheck extends Command
             try {
                 $lookups = $candidate->lookups(fresh: true);
             } catch (EuroAssistException $exception) {
+                $last = $exception;
                 $this->line("  lookups at /{$path}: <comment>".$exception->type->value.'</comment> — '.$exception->getMessage());
 
                 if (! in_array($exception->type, [EuroAssistErrorType::NotFound, EuroAssistErrorType::InvalidResponse], true)) {
@@ -208,6 +210,13 @@ class EuroAssistCheck extends Command
         }
 
         $this->error('Could not read the plans and zones (GET /Policy/getPloiciesLookUps).');
+
+        if ($last?->type === EuroAssistErrorType::Connection) {
+            $host = (string) parse_url($client->baseUrl(), PHP_URL_HOST);
+            $this->warn("  {$host} accepted the login, then did not answer (each request was tried ".(max(0, (int) config('insurance.euroassist.connect_retries')) + 1).' times):');
+            $this->warn('  the connection from this network to their server is unstable. Run this again in a few minutes. If it keeps failing, test the');
+            $this->warn("  network with: Test-NetConnection {$host} -Port 443   (TcpTestSucceeded should be True), or try another internet connection.");
+        }
 
         return [$client, null];
     }

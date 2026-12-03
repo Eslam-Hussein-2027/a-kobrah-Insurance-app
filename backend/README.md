@@ -254,7 +254,9 @@ paid → ISSUING (euroassist_status pending) → PUT /Policy/Publish Policy/{id}
 ```
 
 - `App\Services\Travel\EuroAssist\EuroAssistClient`: username + password → JWT cached until shortly before
-  `expiresOn`, renewed once on a 401; never logged. Paths with spaces are encoded (`Create%20Policy`).
+  `expiresOn`, renewed once on a 401; never logged. Paths with spaces are encoded (`Create%20Policy`). A connection
+  that could not be opened is tried again (`EUROASSIST_CONNECT_RETRIES`, default 2 more; nothing reached them, so
+  even Create Policy is safe); a timeout while waiting for their answer is not.
 - Our zones map to theirs in `config/insurance.php` (`EUROASSIST_ZONE_*`); one plan for all (`EUROASSIST_PLAN`,
   one of the account's plans). The destination is left empty, so the certificate shows the zone.
 - Their ids are their own, read from `GET /Policy/getPloiciesLookUps` (cached 12 h, `EUROASSIST_LOOKUPS_MINUTES`):

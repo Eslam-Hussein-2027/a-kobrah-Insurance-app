@@ -175,6 +175,8 @@ return [
         'username' => env('EUROASSIST_USERNAME'),
         'password' => env('EUROASSIST_PASSWORD'),
         'timeout_seconds' => (int) env('EUROASSIST_TIMEOUT_SECONDS', 30),
+        // More tries when the connection to their server could not be opened (nothing was sent).
+        'connect_retries' => (int) env('EUROASSIST_CONNECT_RETRIES', 2),
         // Coverage plan, one of the account's plans listed by euroassist:check (their guide: 8 Standard, 9 Premium;
         // the test account has only 1018 Demo).
         'plan' => (int) env('EUROASSIST_PLAN', 8),
