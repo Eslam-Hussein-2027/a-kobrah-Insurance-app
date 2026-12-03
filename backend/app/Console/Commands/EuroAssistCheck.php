@@ -76,6 +76,7 @@ class EuroAssistCheck extends Command
         $configured = $client->baseUrl();
         $hosts = array_values(array_unique([$configured, ...self::OTHER_HOSTS]));
         $last = null;
+        $noAnswer = [];
 
         foreach ($hosts as $host) {
             $candidate = $client->withAddress($host, (string) config('insurance.euroassist.policy_path'));
@@ -86,6 +87,10 @@ class EuroAssistCheck extends Command
             } catch (EuroAssistException $exception) {
                 $last = $exception;
                 $this->line('  login: <comment>'.$exception->type->value.'</comment> — '.$exception->getMessage());
+
+                if ($exception->type === EuroAssistErrorType::Connection) {
+                    $noAnswer[] = (string) parse_url($host, PHP_URL_HOST);
+                }
 
                 // Wrong username or password: another address would not help.
                 if ($exception->type === EuroAssistErrorType::Unauthorized || $exception->type === EuroAssistErrorType::Rejected) {
@@ -107,6 +112,10 @@ class EuroAssistCheck extends Command
         $this->error('Login failed'.($last?->type === EuroAssistErrorType::Unauthorized
             ? ': check EUROASSIST_USERNAME and EUROASSIST_PASSWORD.'
             : '. Check the address with Euro Assist (EUROASSIST_BASE_URL).'));
+
+        foreach ($noAnswer as $host) {
+            $this->warn("  {$host} did not answer at all: it may only accept known IP addresses. Ask Euro Assist to allow this computer's (and later the server's) public IP address, and to confirm the API address.");
+        }
 
         return null;
     }

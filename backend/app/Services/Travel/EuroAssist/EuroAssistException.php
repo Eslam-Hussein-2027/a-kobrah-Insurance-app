@@ -109,7 +109,21 @@ class EuroAssistException extends RuntimeException
             return mb_substr(trim($body), 0, 500);
         }
 
-        $raw = trim(strip_tags($response->body()));
+        return self::textOfPage($response->body());
+    }
+
+    /**
+     * A web server's error page (IIS / ASP.NET): its title or heading, not its styles.
+     */
+    private static function textOfPage(string $body): ?string
+    {
+        foreach (['/<title[^>]*>(.*?)<\/title>/is', '/<h2[^>]*>(.*?)<\/h2>/is', '/<h1[^>]*>(.*?)<\/h1>/is'] as $pattern) {
+            if (preg_match($pattern, $body, $match) === 1 && trim(strip_tags($match[1])) !== '') {
+                return mb_substr(trim((string) preg_replace('/\s+/', ' ', strip_tags($match[1]))), 0, 200);
+            }
+        }
+
+        $raw = trim(strip_tags((string) preg_replace('/<(style|script)[^>]*>.*?<\/\1>/is', ' ', $body)));
 
         return $raw === '' ? null : mb_substr((string) preg_replace('/\s+/', ' ', $raw), 0, 300);
     }

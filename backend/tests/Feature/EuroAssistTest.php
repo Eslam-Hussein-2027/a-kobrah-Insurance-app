@@ -13,6 +13,7 @@ use App\Services\Travel\EuroAssist\EuroAssistClient;
 use Carbon\CarbonImmutable;
 use Database\Seeders\TravelRateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -42,6 +43,9 @@ class EuroAssistTest extends TestCase
     private mixed $createAnswer = null;
 
     private mixed $publishAnswer = null;
+
+    /** @var array<string, string> host => "iis" (an ASP.NET 404 page) or "down" (no answer) */
+    private array $hosts = [];
 
     protected function setUp(): void
     {
@@ -371,6 +375,19 @@ class EuroAssistTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_check_command_explains_an_address_that_does_not_answer(): void
+    {
+        // As seen from the office: the portal has no API, the API host does not answer.
+        $this->hosts = ['travelpolicy.euro-assist.com' => 'iis', 'travelpolicy-api.euro-assist.com' => 'down'];
+
+        $this->artisan('euroassist:check')
+            ->expectsOutputToContain('login: not_found — Euro Assist API 404 (not_found): The resource cannot be found.')
+            ->doesntExpectOutputToContain('font-family')
+            ->expectsOutputToContain('Login failed. Check the address with Euro Assist (EUROASSIST_BASE_URL).')
+            ->expectsOutputToContain('travelpolicy-api.euro-assist.com did not answer at all: it may only accept known IP addresses.')
+            ->assertFailed();
+    }
+
     // ------------------------------------------------------------------ Helpers
 
     private function price(array $overrides = []): TestResponse
@@ -420,6 +437,19 @@ class EuroAssistTest extends TestCase
             $host = (string) parse_url($request->url(), PHP_URL_HOST);
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
             $call = $request->method().' '.$path;
+
+            if (($this->hosts[$host] ?? null) === 'down') {
+                throw new ConnectionException('cURL error 28: Connection timed out after 10000 milliseconds');
+            }
+
+            if (($this->hosts[$host] ?? null) === 'iis') {
+                return Http::response(
+                    '<html><head><title>The resource cannot be found.</title><style>body {font-family:"Verdana"}</style></head>'
+                    .'<body><h1>Server Error in \'/\' Application.</h1><h2><i>The resource cannot be found.</i></h2></body></html>',
+                    404,
+                    ['Content-Type' => 'text/html'],
+                );
+            }
 
             if (! str_contains($host, 'euro-assist.com')) {
                 return Http::response('<!doctype html><title>Portal</title>', 200, ['Content-Type' => 'text/html']);
