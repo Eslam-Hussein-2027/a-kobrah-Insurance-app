@@ -13,12 +13,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $policy_id
  * @property int|null $insured_person_id
  * @property string $full_name
+ * @property string|null $first_name the three names (kept apart for Euro Assist)
+ * @property string|null $last_name the surname
+ * @property string|null $gender
+ * @property string|null $nationality
  * @property CarbonImmutable $birth_date
  * @property string $passport_no
  */
 class PolicyTraveller extends Model
 {
-    protected $fillable = ['insured_person_id', 'full_name', 'gender', 'nationality', 'birth_date', 'passport_no'];
+    protected $fillable = ['insured_person_id', 'full_name', 'first_name', 'last_name', 'gender', 'nationality', 'birth_date', 'passport_no'];
 
     protected function casts(): array
     {

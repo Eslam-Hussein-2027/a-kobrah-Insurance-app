@@ -7,6 +7,9 @@ use App\Models\Policy;
 use App\Services\Regulator\Lisa\LisaClient;
 use App\Services\Regulator\Lisa\LisaException;
 use App\Services\Regulator\RegulatorErrors;
+use App\Services\Travel\EuroAssist\EuroAssistClient;
+use App\Services\Travel\EuroAssist\EuroAssistException;
+use App\Services\Travel\TravelPricing;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf;
@@ -14,13 +17,15 @@ use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf;
 /**
  * Renders the printable A4 policy document (Arabic, RTL, black & white) with mPDF
  * and stores it on a private disk. Policies issued by the Insurance Supervisory Authority use the
- * authority's own PDF (official number and QR) instead, downloaded and kept on the same disk.
+ * authority's own PDF (official number and QR) instead, downloaded and kept on the same disk; travel
+ * policies published at Euro Assist use Euro Assist's certificate.
  */
 class PolicyPdfService
 {
     public function __construct(
         private readonly PolicyVerificationService $verifier,
         private readonly LisaClient $regulator,
+        private readonly EuroAssistClient $euroAssist,
     ) {}
 
     public function render(Policy $policy): string
@@ -85,6 +90,10 @@ class PolicyPdfService
             return $this->storeOfficial($policy, null);
         }
 
+        if ($policy->isIssuedByEuroAssist()) {
+            return $this->storeEuroAssist($policy);
+        }
+
         $this->disk()->put($path, $this->render($policy));
         $policy->forceFill(['pdf_path' => $path])->saveQuietly();
 
@@ -106,6 +115,14 @@ class PolicyPdfService
                 return $this->storeOfficial($policy, null);
             } catch (LisaException $exception) {
                 throw RegulatorErrors::forCustomer($exception);
+            }
+        }
+
+        if ($policy->isIssuedByEuroAssist()) {
+            try {
+                return $this->storeEuroAssist($policy);
+            } catch (EuroAssistException $exception) {
+                throw TravelPricing::forCustomer($exception, ['policy_id' => $policy->id]);
             }
         }
 
@@ -135,6 +152,30 @@ class PolicyPdfService
         );
 
         $this->disk()->put($path, $this->regulator->downloadPdf($pdfUrl));
+        $policy->forceFill(['pdf_path' => $path])->saveQuietly();
+
+        return $path;
+    }
+
+    /**
+     * Save Euro Assist's certificate for a travel policy published there.
+     *
+     * @throws EuroAssistException
+     */
+    public function storeEuroAssist(Policy $policy): string
+    {
+        if (! $policy->isIssuedByEuroAssist() || $policy->euroassist_policy_id === null) {
+            throw new BusinessRuleException(__('messages.euroassist.not_linked'));
+        }
+
+        $path = sprintf(
+            '%s/%s/%s-euroassist.pdf',
+            config('insurance.policy.pdf_directory'),
+            $policy->issued_at?->format('Y') ?? now()->format('Y'),
+            $policy->policy_no,
+        );
+
+        $this->disk()->put($path, $this->euroAssist->pdf($policy->euroassist_policy_id));
         $policy->forceFill(['pdf_path' => $path])->saveQuietly();
 
         return $path;

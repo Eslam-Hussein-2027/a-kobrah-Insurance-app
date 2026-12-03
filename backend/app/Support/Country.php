@@ -14,6 +14,14 @@ final class Country
         return (array) config('countries.codes', []);
     }
 
+    /** ISO 3166-1 numeric code (LY → 434), as travel partners use. */
+    public static function numeric(?string $code): ?int
+    {
+        $number = $code === null ? null : (config('countries.numeric')[$code] ?? null);
+
+        return is_int($number) ? $number : null;
+    }
+
     public static function label(?string $code): ?string
     {
         return $code === null ? null : __("countries.{$code}");

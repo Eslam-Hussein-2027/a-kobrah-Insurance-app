@@ -2,6 +2,7 @@
 
 namespace App\Services\Policy;
 
+use App\Enums\EuroAssistStatus;
 use App\Enums\InsuranceProduct;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
@@ -17,10 +18,11 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Services\DocumentNumberGenerator;
 use App\Services\Pricing\QuoteService;
-use App\Services\Pricing\TravelQuoteService;
 use App\Services\Regulator\RegulatorIssuer;
 use App\Services\Regulator\RegulatorPolicyInput;
 use App\Services\Regulator\RegulatorPool;
+use App\Services\Travel\EuroAssistIssuer;
+use App\Services\Travel\TravelPricing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +31,7 @@ class PolicyService
 {
     public function __construct(
         private readonly QuoteService $quotes,
-        private readonly TravelQuoteService $travelQuotes,
+        private readonly TravelPricing $travelPricing,
         private readonly DocumentNumberGenerator $numbers,
         private readonly RegulatorPool $pool,
     ) {}
@@ -90,7 +92,8 @@ class PolicyService
     }
 
     /**
-     * Travel policy awaiting payment, for one or more of the customer's saved persons.
+     * Travel policy awaiting payment, for one or more of the customer's saved persons. With the Euro
+     * Assist link on, the price is Euro Assist's and its draft policy is kept for publishing after payment.
      *
      * @param  Collection<int, InsuredPerson>  $travellers
      */
@@ -101,18 +104,10 @@ class PolicyService
         CarbonImmutable $startDate,
         Collection $travellers,
     ): Policy {
-        $withoutPassport = $travellers->filter(fn (InsuredPerson $person) => blank($person->passport_no));
-
-        if ($withoutPassport->isNotEmpty()) {
-            throw new BusinessRuleException(__('messages.travel.passport_required', [
-                'names' => $withoutPassport->map(fn (InsuredPerson $person) => $person->displayName())->implode('، '),
-            ]));
-        }
-
-        $quote = $this->travelQuotes->quote($zone, $days, $travellers->count());
         $start = $startDate->startOfDay();
+        $price = $this->travelPricing->price($customer, $zone, $days, $start, $travellers, forIssue: true);
 
-        return DB::transaction(function () use ($customer, $zone, $days, $start, $travellers, $quote) {
+        return DB::transaction(function () use ($customer, $zone, $days, $start, $travellers, $price) {
             $policy = Policy::create([
                 'policy_no' => $this->numbers->next((string) config('insurance.policy.number_prefix')),
                 'user_id' => $customer->id,
@@ -121,14 +116,19 @@ class PolicyService
                 'travel_days' => $days,
                 'start_date' => $start,
                 'end_date' => $start->addDays($days - 1),
-                'premium' => $quote->premium,
-                'pricing_snapshot' => $quote->snapshot(),
+                'premium' => $price->premium,
+                'pricing_snapshot' => $price->snapshot(),
                 'status' => PolicyStatus::PendingPayment,
+                'euroassist_policy_id' => $price->draft?->id,
+                'euroassist_policy_no' => $price->draft?->policyNo,
+                'euroassist_status' => $price->draft !== null ? EuroAssistStatus::Draft : null,
             ]);
 
             $policy->travellers()->createMany($travellers->map(fn (InsuredPerson $person) => [
                 'insured_person_id' => $person->id,
                 'full_name' => $person->displayName(),
+                'first_name' => $person->full_name,
+                'last_name' => $person->surname,
                 'gender' => $person->gender?->value,
                 'nationality' => $person->nationality,
                 'birth_date' => $person->birth_date,
@@ -198,6 +198,20 @@ class PolicyService
 
             $policyId = $policy->id;
             DB::afterCommit(fn () => app(RegulatorIssuer::class)->issueAfterPayment($policyId));
+
+            return $policy;
+        }
+
+        // Euro Assist link: the travel policy becomes valid once Euro Assist publishes it (its number and certificate).
+        if (EuroAssistIssuer::shouldPublish($policy)) {
+            $policy->update([
+                'status' => PolicyStatus::Issuing,
+                'euroassist_status' => EuroAssistStatus::Pending,
+                'euroassist_error' => null,
+            ]);
+
+            $policyId = $policy->id;
+            DB::afterCommit(fn () => app(EuroAssistIssuer::class)->publishAfterPayment($policyId));
 
             return $policy;
         }

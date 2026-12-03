@@ -233,6 +233,37 @@ paid ──► ISSUING (regulator_status pending) ──POST /create──► AC
 - Admin: `GET /admin/regulator` (mode, pool, policies waiting), and per policy `regulator/retry`, `regulator/refund`,
   `regulator/cancel` (within 24 hours of issuing; the code stays used, the payment is marked for refund).
 
+### Euro Assist — travel policies
+
+`EUROASSIST_MODE` links travel insurance to Euro Assist's travel policy system (the company's existing system;
+`php artisan euroassist:check` tests the account and lists the plans and zones; `--quote` also creates one draft for
+a test traveller and prints Euro Assist's whole answer, without publishing it):
+
+| Mode | Price | Policy number and PDF |
+|------|-------|-----------------------|
+| `off` | our table (zone × trip length, dashboard) | ours (`POL-…`, mPDF) |
+| `live` | Euro Assist's premium for the travellers' ages | Euro Assist's (published policy and its certificate) |
+
+```
+review step → POST /travel/price → draft at Euro Assist (POST /Policy/Create Policy), kept 2 h for this customer + trip
+POST /policies/travel → takes the draft over (premium = Euro Assist's) → PENDING_PAYMENT
+paid → ISSUING (euroassist_status pending) → PUT /Policy/Publish Policy/{id}/true → ACTIVE + GET /Policy/pdf/generate/{id}
+         ├─ no answer → retried (PublishEuroAssistPolicy, euroassist:publish-pending every 5 min)
+         └─ refused → failed: admin retries or refunds (POST /admin/policies/{id}/euroassist/retry|refund)
+```
+
+- `App\Services\Travel\EuroAssist\EuroAssistClient`: username + password → JWT cached until shortly before
+  `expiresOn`, renewed once on a 401; never logged. Paths with spaces are encoded (`Create%20Policy`).
+- Our zones map to theirs in `config/insurance.php` (`EUROASSIST_ZONE_*`); one plan for all (`EUROASSIST_PLAN`).
+  Nationalities are sent as ISO 3166 numeric codes (`config/countries.php` → `numeric`); the destination is left
+  empty, so the certificate shows the zone. One traveller → single policy; more → group, the others as members.
+- Names go as on the passport, in Latin capitals: with the link on, the person form only accepts English letters
+  (`GET /persons/options` → `latin_names`), and older Arabic names are refused at the price step with a message.
+- Publishing is idempotent, so an unanswered attempt is simply retried. A policy paid after its start date gets a new
+  draft from today (same length) before publishing. Never published while payments are a test.
+- The answer to Create Policy is not documented beyond `total`/`premium`: the id, number and amount are read under
+  their usual names (`policyId`/`id`, `policyNo`, `total`/`premium`), at the top or inside `data`/`result`.
+
 ## Online payments
 
 ![Online payment flow](../docs/online-payment-flow.png)

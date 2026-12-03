@@ -221,3 +221,64 @@ export function RegulatorCancelButton({ policy }: { policy: AdminPolicy }) {
     </>
   );
 }
+
+/** Euro Assist did not publish a paid travel policy yet: send it again (after fixing what it refused). */
+export function EuroAssistRetryButton({ policy }: { policy: AdminPolicy }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: () => api<AdminPolicy>(`/admin/policies/${policy.id}/euroassist/retry`, { method: 'POST' }),
+    onSuccess: (res) => {
+      const issued = res.data.status.value === 'ACTIVE';
+      toast(issued ? 'صدرت الوثيقة من Euro Assist' : (res.data.euroassist?.error ?? res.message ?? 'تمت المحاولة'), issued ? undefined : 'error');
+      void queryClient.invalidateQueries();
+    },
+    onError: (e: ApiError) => toast(e.message, 'error'),
+  });
+
+  return (
+    <Button loading={mutation.isPending} onClick={() => mutation.mutate()}>
+      إعادة الإرسال إلى Euro Assist
+    </Button>
+  );
+}
+
+/** Give up on a paid travel policy Euro Assist refused: cancelled here, payment marked for refund. */
+export function EuroAssistRefundButton({ policy }: { policy: AdminPolicy }) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: () => api<AdminPolicy>(`/admin/policies/${policy.id}/euroassist/refund`, { method: 'POST' }),
+    onSuccess: (res) => {
+      toast(res.message ?? 'تم الإلغاء');
+      setOpen(false);
+      void queryClient.invalidateQueries();
+    },
+    onError: (e: ApiError) => toast(e.message, 'error'),
+  });
+
+  return (
+    <>
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        إلغاء واسترداد المبلغ
+      </Button>
+      <Modal open={open} title="إلغاء واسترداد المبلغ" onClose={() => setOpen(false)}>
+        <p className="text-sm">
+          لم تُصدر Euro Assist الوثيقة <span className="ltr font-bold">{policy.policy_no}</span>. ستُلغى هنا ويُسجَّل المبلغ{' '}
+          <span className="whitespace-nowrap font-bold text-navy">{formatMoney(policy.premium)}</span> للاسترداد للعميل.
+        </p>
+        <div className="mt-6 flex gap-3">
+          <Button variant="danger" loading={mutation.isPending} onClick={() => mutation.mutate()} className="flex-1">
+            نعم، إلغاء وتسجيل الاسترداد
+          </Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            تراجع
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}

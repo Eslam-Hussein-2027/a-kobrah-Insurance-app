@@ -4,6 +4,7 @@ use App\Enums\UserDocumentType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController;
+use App\Http\Controllers\Api\V1\Admin\EuroAssistController;
 use App\Http\Controllers\Api\V1\Admin\InsuranceRequestController as AdminInsuranceRequestController;
 use App\Http\Controllers\Api\V1\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\V1\Admin\PolicyController as AdminPolicyController;
@@ -100,7 +101,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::apiResource('persons', InsuredPersonController::class)->parameters(['persons' => 'person']);
                 Route::get('travel/options', [TravelController::class, 'options'])->name('travel.options');
                 Route::post('quotes/travel', [TravelController::class, 'quote'])->name('quotes.travel');
-                Route::post('policies/travel', [TravelController::class, 'store'])->name('policies.travel.store');
+                // May create a draft at Euro Assist: limited per customer.
+                Route::post('travel/price', [TravelController::class, 'price'])->middleware('throttle:travel-price')->name('travel.price');
+                Route::post('policies/travel', [TravelController::class, 'store'])->middleware('throttle:travel-price')->name('policies.travel.store');
             });
 
             Route::get('requests', [InsuranceRequestController::class, 'index'])->name('requests.index');
@@ -140,6 +143,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('policies/{policy}/regulator/retry', [RegulatorController::class, 'retry'])->whereNumber('policy')->name('policies.regulator.retry');
             Route::post('policies/{policy}/regulator/refund', [RegulatorController::class, 'refund'])->whereNumber('policy')->name('policies.regulator.refund');
             Route::post('policies/{policy}/regulator/cancel', [RegulatorController::class, 'cancel'])->whereNumber('policy')->name('policies.regulator.cancel');
+            Route::post('policies/{policy}/euroassist/retry', [EuroAssistController::class, 'retry'])->whereNumber('policy')->name('policies.euroassist.retry');
+            Route::post('policies/{policy}/euroassist/refund', [EuroAssistController::class, 'refund'])->whereNumber('policy')->name('policies.euroassist.refund');
 
             Route::get('payments', [AdminPaymentController::class, 'index'])->name('payments.index');
 

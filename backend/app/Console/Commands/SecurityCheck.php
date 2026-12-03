@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Regulator\RegulatorMode;
+use App\Services\Travel\EuroAssistMode;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -72,6 +73,17 @@ class SecurityCheck extends Command
             $this->must(str_starts_with((string) config('insurance.regulator.base_url'), 'https://'), 'Authority reached over https', 'REGULATOR_BASE_URL must use https');
         }
         $this->should($mode === RegulatorMode::Live, 'Policies issued at the authority (REGULATOR_MODE=live)', 'REGULATOR_MODE is not live: policies are not issued at the authority');
+
+        $euroAssist = EuroAssistMode::tryFrom(strtolower(trim((string) config('insurance.euroassist.mode', 'off'))));
+        $this->must($euroAssist !== null, 'Travel link mode valid', 'EUROASSIST_MODE is not off or live');
+        if ($euroAssist === EuroAssistMode::Live) {
+            $this->must(
+                filled(config('insurance.euroassist.username')) && filled(config('insurance.euroassist.password')),
+                'Euro Assist account set',
+                'EUROASSIST_USERNAME / EUROASSIST_PASSWORD are empty',
+            );
+            $this->must(str_starts_with((string) config('insurance.euroassist.base_url'), 'https://'), 'Euro Assist reached over https', 'EUROASSIST_BASE_URL must use https');
+        }
 
         $this->section('Data');
         $connection = (string) config('database.default');

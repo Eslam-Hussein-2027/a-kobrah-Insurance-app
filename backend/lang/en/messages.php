@@ -95,6 +95,19 @@ return [
         'not_linked' => 'The link with the authority is not switched on.',
     ],
 
+    'euroassist' => [
+        'unavailable' => 'The travel policy system cannot be reached right now. Please try again shortly.',
+        'refused' => 'The travel policy system refused the details: :message',
+        'latin_names' => 'Write the name in English letters, as in the passport.',
+        'latin_names_required' => 'Write the name and surname in English letters, as in the passport, for: :names',
+        'details_missing' => "Complete the traveller's details (gender, nationality and passport number) for: :names",
+        'issuing' => 'Paid. The policy is being issued by the travel policy system and will be valid within minutes.',
+        'retry_started' => 'Issuing was tried again.',
+        'not_issuing' => 'This policy is not being issued.',
+        'refunded' => 'The policy was cancelled and the amount marked for refund.',
+        'not_linked' => 'The link with the travel policy system is off.',
+    ],
+
     'quote' => [
         'coverage_inactive' => 'The selected coverage type is not available.',
         'missing_factor' => 'No pricing factor is configured for (:factor) with value :value. Please contact customer service.',

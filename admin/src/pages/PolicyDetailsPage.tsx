@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router';
 import {
   CancelPolicyButton,
   ConfirmPaymentButton,
+  EuroAssistRefundButton,
+  EuroAssistRetryButton,
   PrintPolicyButton,
   RegulatorCancelButton,
   RegulatorRefundButton,
@@ -11,7 +13,7 @@ import {
 import { Badge, Card, EmptyState, ErrorState, Field, Loading, PageHeader, StatusBadge, Table, Td } from '../components/ui';
 import { api } from '../lib/api';
 import { failureReasonLabel, formatDate, formatDateTime, formatMoney } from '../lib/format';
-import type { AdminPolicy, PolicyRegulator } from '../lib/types';
+import type { AdminPolicy, PolicyEuroAssist, PolicyRegulator } from '../lib/types';
 
 /** Charges on a compulsory motor policy (backend config/insurance.php → policy.fees). */
 const FEE_LABELS: Record<string, string> = {
@@ -39,13 +41,16 @@ export function PolicyDetailsPage() {
   const p = query.data;
   const isPending = p.status.value === 'PENDING_PAYMENT';
   const regulator = p.regulator;
+  const euroAssist = p.euroassist;
   const official = p.pricing_snapshot?.source === 'regulator';
+  // The number on the customer's policy: the authority's or Euro Assist's once they issued it.
+  const outsideNo = regulator?.policy_no ?? (euroAssist?.status?.value === 'published' ? euroAssist.policy_no : null);
 
   return (
     <>
       <PageHeader
-        title={`الوثيقة ${regulator?.policy_no ?? p.policy_no}`}
-        subtitle={regulator?.policy_no ? `الرقم المرجعي لدى الشركة: ${p.policy_no}` : undefined}
+        title={`الوثيقة ${outsideNo ?? p.policy_no}`}
+        subtitle={outsideNo ? `الرقم المرجعي لدى الشركة: ${p.policy_no}` : undefined}
         actions={
           <div className="flex flex-wrap gap-2">
             {isPending && <ConfirmPaymentButton policy={p} />}
@@ -64,11 +69,14 @@ export function PolicyDetailsPage() {
             {regulator?.can_retry && <RegulatorRetryButton policy={p} />}
             {regulator?.can_refund && <RegulatorRefundButton policy={p} />}
             {regulator?.can_cancel && <RegulatorCancelButton policy={p} />}
+            {euroAssist?.can_retry && <EuroAssistRetryButton policy={p} />}
+            {euroAssist?.can_refund && <EuroAssistRefundButton policy={p} />}
           </div>
         }
       />
 
       {regulator && <RegulatorCard regulator={regulator} />}
+      {euroAssist && <EuroAssistCard euroAssist={euroAssist} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="بيانات الوثيقة">
@@ -183,7 +191,23 @@ export function PolicyDetailsPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card title="تفاصيل التسعير عند الإصدار">
-          {p.pricing_snapshot?.price_per_traveller ? (
+          {p.pricing_snapshot?.source === 'euroassist' ? (
+            <>
+              <Field label="مصدر السعر">Euro Assist (حسب عمر كل مسافر)</Field>
+              <Field label="عدد المسافرين">
+                <span className="ltr">{p.pricing_snapshot.travellers}</span>
+              </Field>
+              <Field label="القسط">
+                <span className="whitespace-nowrap text-navy">{formatMoney(p.pricing_snapshot.premium)}</span>
+              </Field>
+              {p.pricing_snapshot.price_per_traveller && (
+                <p className="mt-2 text-xs text-muted">
+                  للمقارنة: سعر الفرد في جدول أسعارنا{' '}
+                  <span className="whitespace-nowrap">{formatMoney(p.pricing_snapshot.price_per_traveller)}</span>
+                </p>
+              )}
+            </>
+          ) : p.pricing_snapshot?.price_per_traveller ? (
             <>
               <Field label="سعر الفرد">
                 <span className="whitespace-nowrap">{formatMoney(p.pricing_snapshot.price_per_traveller)}</span>
@@ -258,6 +282,44 @@ export function PolicyDetailsPage() {
         </Card>
       </div>
     </>
+  );
+}
+
+const EUROASSIST_TONES: Record<string, 'ok' | 'warn' | 'bad' | 'muted' | 'brand'> = {
+  published: 'ok',
+  pending: 'brand',
+  draft: 'muted',
+  failed: 'bad',
+};
+
+/** The travel policy at Euro Assist: its number, state, and its last answer. */
+function EuroAssistCard({ euroAssist }: { euroAssist: PolicyEuroAssist }) {
+  return (
+    <Card title="Euro Assist — منظومة تأمين السفر" className="mb-6">
+      <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="الحالة لدى Euro Assist">
+          {euroAssist.status ? <Badge tone={EUROASSIST_TONES[euroAssist.status.value] ?? 'muted'}>{euroAssist.status.label}</Badge> : '—'}
+        </Field>
+        <Field label="رقم الوثيقة لدى Euro Assist">
+          <span className="ltr font-bold">{euroAssist.policy_no ?? '—'}</span>
+        </Field>
+        <Field label="محاولات النشر">
+          <span className="ltr">{euroAssist.attempts}</span>
+          {euroAssist.attempted_at && (
+            <span className="text-xs text-muted">
+              {' '}
+              · آخرها <span className="ltr">{formatDateTime(euroAssist.attempted_at)}</span>
+            </span>
+          )}
+        </Field>
+      </div>
+      {euroAssist.error && (
+        <p className="mt-3 rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">
+          <span className="font-bold">رد Euro Assist: </span>
+          <span className="ltr">{euroAssist.error}</span>
+        </p>
+      )}
+    </Card>
   );
 }
 

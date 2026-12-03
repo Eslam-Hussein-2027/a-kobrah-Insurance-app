@@ -1131,4 +1131,24 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get passportScanFailed =>
       'تعذّرت قراءة الجواز. صوّر صفحة البيانات كاملة بإضاءة جيدة، مع ظهور السطرين في أسفلها.';
+
+  @override
+  String get latinNameHint => 'بالأحرف الإنجليزية كما في جواز السفر';
+
+  @override
+  String get latinNameError => 'اكتب الاسم بالأحرف الإنجليزية كما في جواز السفر';
+
+  @override
+  String latinNameRequiredFor(String names) {
+    return 'اكتب الاسم واللقب بالأحرف الإنجليزية كما في جواز السفر لـ: $names';
+  }
+
+  @override
+  String get editDetails => 'تعديل البيانات';
+
+  @override
+  String get priceFromTravelSystem => 'السعر من منظومة تأمين السفر، ويُحسب حسب عمر كل مسافر.';
+
+  @override
+  String get calculatingPrice => 'جارٍ حساب السعر…';
 }

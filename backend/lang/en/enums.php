@@ -25,6 +25,13 @@ return [
         'cancelled' => 'Cancelled at the authority',
     ],
 
+    'euroassist_status' => [
+        'draft' => 'Draft at Euro Assist',
+        'pending' => 'Waiting to be published at Euro Assist',
+        'failed' => 'Refused by Euro Assist',
+        'published' => 'Issued by Euro Assist',
+    ],
+
     'payment_method' => [
         'ONLINE' => 'Online payment',
         'OFFICE' => 'Pay at office',

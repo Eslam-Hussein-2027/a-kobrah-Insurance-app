@@ -1,0 +1,466 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\EuroAssistStatus;
+use App\Enums\InsuranceProduct;
+use App\Enums\PersonRelationship;
+use App\Jobs\PublishEuroAssistPolicy;
+use App\Models\InsuredPerson;
+use App\Models\Policy;
+use App\Models\User;
+use App\Services\Travel\EuroAssist\EuroAssistClient;
+use Carbon\CarbonImmutable;
+use Database\Seeders\TravelRateSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * Travel policies through Euro Assist's travel policy system (fake API below). Our tariff
+ * (TravelRateSeeder) still lists the trips: schengen 15 days = 85.00 per traveller.
+ */
+class EuroAssistTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $customer;
+
+    private InsuredPerson $ahmed;
+
+    /** @var list<string> "METHOD /path" of every call to Euro Assist */
+    private array $calls = [];
+
+    /** @var list<array<string, mixed>> bodies sent to Create Policy */
+    private array $created = [];
+
+    /** Next answers (null = the normal one). */
+    private mixed $createAnswer = null;
+
+    private mixed $publishAnswer = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['products.offered' => array_column(InsuranceProduct::cases(), 'value')]);
+        $this->travelTo(CarbonImmutable::parse('2026-11-24 10:00:00'));
+        $this->seed(TravelRateSeeder::class);
+        Storage::fake('local');
+
+        config([
+            // Publishing needs real payments (office payments are used below).
+            'payments.default' => 'dpay',
+            'payments.gateways.dpay.sandbox' => false,
+            'insurance.euroassist.mode' => 'live',
+            'insurance.euroassist.base_url' => 'https://travelpolicy.euro-assist.com',
+            'insurance.euroassist.username' => 'alarabia',
+            'insurance.euroassist.password' => 'secret-password',
+        ]);
+
+        $this->customer = $this->customer();
+        $this->ahmed = InsuredPerson::factory()->for($this->customer)->create([
+            'full_name' => 'Ahmed Ali Salem',
+            'surname' => 'Alsherif',
+            'gender' => 'male',
+            'nationality' => 'LY',
+            'birth_date' => '1988-04-12',
+            'passport_no' => 'LY1234567',
+        ]);
+
+        $this->fakeEuroAssist();
+    }
+
+    // ------------------------------------------------------------------ Price
+
+    public function test_without_the_link_the_price_is_our_table(): void
+    {
+        config(['insurance.euroassist.mode' => 'off']);
+
+        $this->price()
+            ->assertOk()
+            ->assertJsonPath('data.source', 'tariff')
+            ->assertJsonPath('data.price_per_traveller', '85.00')
+            ->assertJsonPath('data.premium', '85.00');
+
+        $this->assertSame([], $this->calls);
+    }
+
+    public function test_the_price_is_euro_assists_draft_premium(): void
+    {
+        $this->price()
+            ->assertOk()
+            ->assertJsonPath('data.source', 'euroassist')
+            ->assertJsonPath('data.price_per_traveller', null)
+            ->assertJsonPath('data.travellers', 1)
+            ->assertJsonPath('data.premium', '47.50');
+
+        $this->assertSame(['POST /api/Login/Login', 'POST /Policy/Create%20Policy'], $this->calls);
+        $this->assertSame([
+            'policyType' => 1,
+            'firstName' => 'AHMED ALI SALEM',
+            'lastName' => 'ALSHERIF',
+            'dateOfBirth' => '1988-04-12T00:00:00.000Z',
+            'passportNo' => 'LY1234567',
+            'nationality' => 434,
+            'gender' => 1,
+            'fromDate' => '2026-12-01T00:00:00.000Z',
+            'toDate' => '2026-12-15T00:00:00.000Z',
+            'duration' => 15,
+            'polcyZone' => '1',
+            'policyPlan' => '8',
+            'destination' => null,
+        ], $this->created[0]);
+
+        // Asking again for the same trip reuses the draft (and the login).
+        $this->price()->assertOk()->assertJsonPath('data.premium', '47.50');
+        $this->assertCount(2, $this->calls);
+    }
+
+    public function test_issuing_takes_over_the_priced_draft(): void
+    {
+        $this->price()->assertOk();
+
+        $this->buy()
+            ->assertCreated()
+            ->assertJsonPath('data.premium', '47.50')
+            ->assertJsonPath('data.status.value', 'PENDING_PAYMENT')
+            ->assertJsonPath('data.policy_no', fn (string $number) => str_starts_with($number, 'POL-'));
+
+        $policy = Policy::query()->sole();
+        $this->assertSame('EA-DRAFT-1', $policy->euroassist_policy_id);
+        $this->assertSame(EuroAssistStatus::Draft, $policy->euroassist_status);
+        $this->assertSame('euroassist', $policy->pricing_snapshot['source']);
+        $this->assertSame('Ahmed Ali Salem', $policy->travellers->sole()->first_name);
+        $this->assertCount(1, $this->created);
+
+        // A second policy for the same trip gets its own draft: one draft is never paid twice.
+        $this->buy()->assertCreated();
+        $this->assertCount(2, $this->created);
+        $this->assertSame('EA-DRAFT-2', Policy::query()->latest('id')->value('euroassist_policy_id'));
+    }
+
+    public function test_several_travellers_go_as_a_group_with_their_relationship(): void
+    {
+        $mona = InsuredPerson::factory()->for($this->customer)->create([
+            'full_name' => 'Mona Khaled', 'surname' => 'Alsherif', 'gender' => 'female', 'nationality' => 'TN',
+            'birth_date' => '1990-03-22', 'passport_no' => 'TN7654321', 'relationship' => PersonRelationship::Spouse,
+        ]);
+
+        $this->price(['person_ids' => [$this->ahmed->id, $mona->id]])->assertOk()->assertJsonPath('data.travellers', 2);
+
+        $this->assertSame(2, $this->created[0]['policyType']);
+        $this->assertSame([[
+            'firstName' => 'MONA KHALED',
+            'lastName' => 'ALSHERIF',
+            'dateOfBirth' => '1990-03-22T00:00:00.000Z',
+            'passportNo' => 'TN7654321',
+            'nationality' => 788,
+            'gender' => 2,
+            'relationship' => 1,
+        ]], $this->created[0]['members']);
+    }
+
+    public function test_names_must_be_in_english_letters(): void
+    {
+        $this->ahmed->update(['full_name' => 'أحمد علي سالم', 'surname' => 'الشريف']);
+
+        $this->price()
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'اكتب الاسم واللقب بالأحرف الإنجليزية كما في جواز السفر لـ: أحمد علي سالم الشريف');
+        $this->assertSame([], $this->calls);
+
+        // The person form asks for them that way, and says so.
+        $this->getJson('/api/v1/persons/options')->assertOk()->assertJsonPath('data.latin_names', true);
+        $this->putJson('/api/v1/persons/'.$this->ahmed->id, [
+            'full_name' => 'أحمد علي سالم', 'surname' => 'Alsherif', 'gender' => 'male', 'nationality' => 'LY',
+            'birth_date' => '1988-04-12', 'birth_place' => 'بنغازي', 'passport_no' => 'LY1234567',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.full_name.0', 'اكتب الاسم بالأحرف الإنجليزية كما في جواز السفر.')
+            ->assertJsonMissingPath('errors.surname');
+
+        config(['insurance.euroassist.mode' => 'off']);
+        $this->getJson('/api/v1/persons/options')->assertJsonPath('data.latin_names', false);
+    }
+
+    public function test_a_refusal_is_shown_with_euro_assists_reason(): void
+    {
+        $this->createAnswer = Http::response(['message' => 'Passport number already insured for these dates'], 400);
+
+        $this->price()
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'رفضت منظومة تأمين السفر البيانات: Passport number already insured for these dates');
+    }
+
+    public function test_when_euro_assist_is_down_the_customer_is_asked_to_try_later(): void
+    {
+        $this->createAnswer = Http::response('<html>Bad gateway</html>', 502);
+
+        $this->price()
+            ->assertStatus(503)
+            ->assertJsonPath('message', 'تعذّر الاتصال بمنظومة تأمين السفر الآن. حاول مرة أخرى بعد قليل.');
+    }
+
+    public function test_an_expired_token_is_renewed_once(): void
+    {
+        $this->price()->assertOk();
+        $this->createAnswer = fn () => $this->callCount('POST /api/Login/Login') === 1
+            ? Http::response(['message' => 'token expired'], 401)
+            : null;
+
+        $this->price(['days' => 30])->assertOk();
+
+        $this->assertSame(2, $this->callCount('POST /api/Login/Login'));
+    }
+
+    // ------------------------------------------------------------------ Publishing after payment
+
+    public function test_a_paid_policy_is_published_with_euro_assists_number_and_certificate(): void
+    {
+        $policyId = $this->buy()->json('data.id');
+
+        $this->payAtOffice($policyId)->assertOk();
+
+        // Published right after the payment was recorded.
+        $this->adminPolicy($policyId)
+            ->assertJsonPath('data.status.value', 'ACTIVE')
+            ->assertJsonPath('data.euroassist.status.value', 'published')
+            ->assertJsonPath('data.euroassist.policy_no', 'EA-2026-000123');
+
+        $this->assertContains('PUT /Policy/Publish%20Policy/EA-DRAFT-1/true', $this->calls);
+        $this->assertContains('GET /Policy/pdf/generate/EA-DRAFT-1', $this->calls);
+
+        $this->actingAsUser($this->customer)->getJson("/api/v1/policies/{$policyId}")
+            ->assertJsonPath('data.policy_no', 'EA-2026-000123')
+            ->assertJsonPath('data.official', true);
+
+        $response = $this->get("/api/v1/policies/{$policyId}/pdf")->assertOk();
+        $this->assertSame('%PDF-1.4 Euro Assist certificate', $response->streamedContent());
+    }
+
+    public function test_with_test_payments_nothing_is_published(): void
+    {
+        config(['payments.default' => 'simulator']);
+        $policyId = $this->buy()->json('data.id');
+
+        $this->payAtOffice($policyId)->assertOk()->assertJsonPath('data.status.value', 'ACTIVE');
+
+        $this->assertSame(0, $this->callCount('PUT /Policy/Publish%20Policy/EA-DRAFT-1/true'));
+        $this->assertSame(EuroAssistStatus::Draft, Policy::query()->sole()->euroassist_status);
+    }
+
+    public function test_no_answer_is_retried_by_the_queue_and_the_scheduler(): void
+    {
+        Queue::fake();
+        $policyId = $this->buy()->json('data.id');
+        $this->publishAnswer = Http::response('Service Unavailable', 503);
+
+        $this->payAtOffice($policyId)->assertOk();
+        $this->adminPolicy($policyId)
+            ->assertJsonPath('data.status.value', 'ISSUING')
+            ->assertJsonPath('data.euroassist.status.value', 'pending');
+        Queue::assertPushed(PublishEuroAssistPolicy::class);
+
+        $this->actingAsUser($this->customer)->getJson("/api/v1/policies/{$policyId}")
+            ->assertJsonPath('data.issuing_message', 'تم الدفع، والوثيقة قيد الإصدار من منظومة تأمين السفر. ستصبح سارية خلال دقائق.');
+
+        $this->publishAnswer = null;
+        $this->travelTo(now()->addMinutes(5));
+        $this->artisan('euroassist:publish-pending')->assertSuccessful();
+
+        $policy = Policy::query()->sole();
+        $this->assertTrue($policy->isActive());
+        $this->assertSame(EuroAssistStatus::Published, $policy->euroassist_status);
+        $this->assertSame(2, $policy->euroassist_attempts);
+    }
+
+    public function test_a_refusal_waits_for_an_admin_to_retry_or_refund(): void
+    {
+        $policyId = $this->buy()->json('data.id');
+        $this->publishAnswer = Http::response(['success' => false, 'message' => 'Plan not allowed for this zone'], 200);
+
+        $this->payAtOffice($policyId)->assertOk();
+        $this->adminPolicy($policyId)
+            ->assertJsonPath('data.status.value', 'ISSUING')
+            ->assertJsonPath('data.euroassist.status.value', 'failed')
+            ->assertJsonPath('data.euroassist.error', 'Plan not allowed for this zone')
+            ->assertJsonPath('data.euroassist.can_retry', true);
+
+        // The scheduler leaves refusals alone.
+        $this->travelTo(now()->addMinutes(5));
+        $this->artisan('euroassist:publish-pending')->assertSuccessful();
+        $this->assertSame(1, $this->callCount('PUT /Policy/Publish%20Policy/EA-DRAFT-1/true'));
+
+        $this->publishAnswer = null;
+        $this->actingAsUser($this->admin())
+            ->postJson("/api/v1/admin/policies/{$policyId}/euroassist/retry")
+            ->assertOk()
+            ->assertJsonPath('data.status.value', 'ACTIVE');
+    }
+
+    public function test_admin_refunds_a_policy_euro_assist_refused(): void
+    {
+        $policyId = $this->buy()->json('data.id');
+        $this->publishAnswer = Http::response(['message' => 'Traveller too old for this plan'], 422);
+        $this->payAtOffice($policyId)->assertOk();
+        $this->adminPolicy($policyId)->assertJsonPath('data.euroassist.status.value', 'failed');
+
+        $this->actingAsUser($this->admin())
+            ->postJson("/api/v1/admin/policies/{$policyId}/euroassist/refund")
+            ->assertOk()
+            ->assertJsonPath('data.status.value', 'CANCELLED')
+            ->assertJsonPath('data.payments.0.requires_refund', true);
+    }
+
+    public function test_paid_after_the_trip_started_gets_a_new_draft_from_today(): void
+    {
+        $policyId = $this->buy(['start_date' => '2026-11-25'])->json('data.id');
+        $this->travelTo(CarbonImmutable::parse('2026-11-27 09:00:00'));
+
+        $this->payAtOffice($policyId)->assertOk();
+        $this->adminPolicy($policyId)
+            ->assertJsonPath('data.status.value', 'ACTIVE')
+            ->assertJsonPath('data.start_date', '2026-11-27')
+            ->assertJsonPath('data.end_date', '2026-12-11');
+
+        $this->assertCount(2, $this->created);
+        $this->assertSame('2026-11-27T00:00:00.000Z', $this->created[1]['fromDate']);
+        // From the copy kept on the policy.
+        $this->assertSame(['AHMED ALI SALEM', 'ALSHERIF'], [$this->created[1]['firstName'], $this->created[1]['lastName']]);
+        $this->assertContains('PUT /Policy/Publish%20Policy/EA-DRAFT-2/true', $this->calls);
+    }
+
+    // ------------------------------------------------------------------ Check command
+
+    public function test_check_command_shows_the_account_plans_and_zones(): void
+    {
+        $this->artisan('euroassist:check')
+            ->expectsOutputToContain('Login: accepted')
+            ->expectsOutputToContain('Plans: 8 Standard, 9 Premium')
+            ->expectsOutputToContain('Zone schengen → 1 (Europe)')
+            ->expectsOutputToContain('Zone worldwide → 3 (Worldwide)')
+            ->expectsOutputToContain('All good.')
+            ->assertSuccessful();
+
+        $this->assertNotContains('POST /Policy/Create%20Policy', $this->calls);
+    }
+
+    public function test_check_command_creates_one_test_draft_on_request(): void
+    {
+        $this->artisan('euroassist:check --quote')
+            ->expectsConfirmation('Create ONE draft policy at Euro Assist for a test traveller? It is not published and nothing is owed.', 'yes')
+            ->expectsOutputToContain('Draft: id EA-DRAFT-1, number —, premium 47.500')
+            ->assertSuccessful();
+
+        $this->assertSame('TEST', $this->created[0]['firstName']);
+        $this->assertSame(0, $this->callCount('PUT /Policy/Publish%20Policy/EA-DRAFT-1/true'));
+    }
+
+    public function test_check_command_finds_the_api_host(): void
+    {
+        config(['insurance.euroassist.base_url' => 'https://portal.example.ly']);
+        $this->app->forgetInstance(EuroAssistClient::class);
+
+        $this->artisan('euroassist:check')
+            ->expectsOutputToContain('Set this in .env: EUROASSIST_BASE_URL=https://travelpolicy-api.euro-assist.com')
+            ->assertSuccessful();
+    }
+
+    // ------------------------------------------------------------------ Helpers
+
+    private function price(array $overrides = []): TestResponse
+    {
+        return $this->actingAsUser($this->customer)->postJson('/api/v1/travel/price', $this->trip($overrides));
+    }
+
+    private function buy(array $overrides = []): TestResponse
+    {
+        return $this->actingAsUser($this->customer)->postJson('/api/v1/policies/travel', $this->trip($overrides));
+    }
+
+    /** @return array<string, mixed> */
+    private function trip(array $overrides): array
+    {
+        return array_merge([
+            'zone' => 'schengen',
+            'days' => 15,
+            'start_date' => '2026-12-01',
+            'person_ids' => [$this->ahmed->id],
+        ], $overrides);
+    }
+
+    private function payAtOffice(int $policyId): TestResponse
+    {
+        return $this->actingAsUser($this->admin())
+            ->postJson("/api/v1/admin/policies/{$policyId}/confirm-office-payment", ['reference' => 'RCPT-1']);
+    }
+
+    private function adminPolicy(int $policyId): TestResponse
+    {
+        return $this->actingAsUser($this->admin())->getJson("/api/v1/admin/policies/{$policyId}")->assertOk();
+    }
+
+    private function callCount(string $call): int
+    {
+        return count(array_filter($this->calls, fn (string $made) => $made === $call));
+    }
+
+    /**
+     * travelpolicy.euro-assist.com and travelpolicy-api.euro-assist.com answer; any other host is a
+     * web portal (an HTML page).
+     */
+    private function fakeEuroAssist(): void
+    {
+        Http::fake(function (Request $request) {
+            $host = (string) parse_url($request->url(), PHP_URL_HOST);
+            $path = (string) parse_url($request->url(), PHP_URL_PATH);
+            $call = $request->method().' '.$path;
+
+            if (! str_contains($host, 'euro-assist.com')) {
+                return Http::response('<!doctype html><title>Portal</title>', 200, ['Content-Type' => 'text/html']);
+            }
+
+            $this->calls[] = $call;
+            $answer = fn (mixed $given) => $given instanceof \Closure ? $given($request) : $given;
+
+            if ($path !== '/api/Login/Login') {
+                $this->assertSame(['Bearer jwt-'.$this->callCount('POST /api/Login/Login')], $request->header('Authorization'));
+            } else {
+                $this->assertSame(['username' => 'alarabia', 'password' => 'secret-password'], $request->data());
+            }
+
+            return match (true) {
+                $path === '/api/Login/Login' => Http::response([
+                    'token' => 'jwt-'.$this->callCount('POST /api/Login/Login'),
+                    'message' => 'Authenticated !.. , Welcome to Our Api',
+                    'expiresOn' => now()->addHours(2)->toIso8601ZuluString(),
+                ]),
+                $path === '/Policy/getPloiciesLookUps' => Http::response([
+                    'ploicyTypes' => [['id' => 1, 'name' => 'Single'], ['id' => 2, 'name' => 'Group'], ['id' => 3, 'name' => 'Family']],
+                    'plans' => [['id' => 8, 'name' => 'Standard'], ['id' => 9, 'name' => 'Premium']],
+                    'zones' => [['id' => 1, 'name' => 'Europe'], ['id' => 2, 'name' => 'Worldwide Excl USA/CA'], ['id' => 3, 'name' => 'Worldwide']],
+                    'countries' => [['id' => 434, 'name' => 'Libya'], ['id' => 724, 'name' => 'Spain'], ['id' => 818, 'name' => 'Egypt']],
+                    'relationships' => [['id' => 1, 'name' => 'Spouse'], ['id' => 2, 'name' => 'Child'], ['id' => 3, 'name' => 'Parent']],
+                ]),
+                $path === '/Policy/Create%20Policy' => $answer($this->createAnswer) ?? (function () use ($request) {
+                    $this->created[] = $request->data();
+
+                    return Http::response([
+                        'policyId' => 'EA-DRAFT-'.count($this->created),
+                        'premium' => 47.5,
+                        'total' => 47.5,
+                    ]);
+                })(),
+                str_starts_with($path, '/Policy/Publish%20Policy/') => $answer($this->publishAnswer)
+                    ?? Http::response(['success' => true, 'policyNo' => 'EA-2026-000123']),
+                str_starts_with($path, '/Policy/pdf/generate/') => Http::response('%PDF-1.4 Euro Assist certificate', 200, ['Content-Type' => 'application/pdf']),
+                default => Http::response(['message' => 'Not found'], 404),
+            };
+        });
+    }
+}

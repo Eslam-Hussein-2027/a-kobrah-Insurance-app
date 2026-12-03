@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EuroAssistStatus;
 use App\Enums\InsuranceProduct;
 use App\Enums\PolicyStatus;
 use App\Enums\RegulatorStatus;
@@ -39,6 +40,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $regulator_error last refusal or failure, for the admin
  * @property int $regulator_attempts
  * @property CarbonImmutable|null $regulator_attempted_at
+ * @property string|null $euroassist_policy_id travel: the policy's id at Euro Assist (draft, then published)
+ * @property string|null $euroassist_policy_no travel: Euro Assist's printed number
+ * @property EuroAssistStatus|null $euroassist_status
+ * @property string|null $euroassist_error last refusal or failure, for the admin
+ * @property int $euroassist_attempts
+ * @property CarbonImmutable|null $euroassist_attempted_at
  */
 class Policy extends Model
 {
@@ -67,6 +74,12 @@ class Policy extends Model
         'regulator_error',
         'regulator_attempts',
         'regulator_attempted_at',
+        'euroassist_policy_id',
+        'euroassist_policy_no',
+        'euroassist_status',
+        'euroassist_error',
+        'euroassist_attempts',
+        'euroassist_attempted_at',
     ];
 
     protected function casts(): array
@@ -85,6 +98,9 @@ class Policy extends Model
             'regulator_status' => RegulatorStatus::class,
             'regulator_attempts' => 'integer',
             'regulator_attempted_at' => 'datetime',
+            'euroassist_status' => EuroAssistStatus::class,
+            'euroassist_attempts' => 'integer',
+            'euroassist_attempted_at' => 'datetime',
         ];
     }
 
@@ -177,9 +193,23 @@ class Policy extends Model
         return $this->regulator_policy_id !== null;
     }
 
-    /** The number printed on the policy the customer holds: the authority's when it issued it. */
+    /** Travel policy published at Euro Assist: its number and certificate are the ones the customer holds. */
+    public function isIssuedByEuroAssist(): bool
+    {
+        return $this->euroassist_status === EuroAssistStatus::Published;
+    }
+
+    /** Issued by an outside system (the authority, Euro Assist) whose number and PDF are the official ones. */
+    public function isIssuedOutside(): bool
+    {
+        return $this->isIssuedByRegulator() || $this->isIssuedByEuroAssist();
+    }
+
+    /** The number printed on the policy the customer holds: the issuer's when the authority or Euro Assist issued it. */
     public function displayNumber(): string
     {
-        return $this->regulator_policy_no ?? $this->policy_no;
+        return $this->regulator_policy_no
+            ?? ($this->isIssuedByEuroAssist() ? $this->euroassist_policy_no : null)
+            ?? $this->policy_no;
     }
 }

@@ -52,7 +52,13 @@ class Person {
 
   /// Travel insurance requires a passport for every traveller.
   bool get canTravel => passportNo != null && passportNo!.isNotEmpty;
+
+  /// Names and surname in English letters, as the travel partner prints them (see [PersonOptions.latinNames]).
+  bool get hasLatinName => isLatinName(fullName) && surname != null && isLatinName(surname!);
 }
+
+/// Passport names: English letters, spaces, hyphens, apostrophes and dots.
+bool isLatinName(String value) => RegExp(r"^[A-Za-z][A-Za-z .'\-]*$").hasMatch(value.trim());
 
 class PersonInput {
   const PersonInput({
@@ -88,12 +94,18 @@ class PersonInput {
 
 /// Choices for the person form (GET /persons/options).
 class PersonOptions {
-  const PersonOptions({required this.genders, required this.nationalities, required this.defaultNationality});
+  const PersonOptions({
+    required this.genders,
+    required this.nationalities,
+    required this.defaultNationality,
+    this.latinNames = false,
+  });
 
   factory PersonOptions.fromJson(Map<String, dynamic> json) => PersonOptions(
     genders: [for (final item in json['genders'] as List) ?_choice(item)],
     nationalities: [for (final item in json['nationalities'] as List) ?_choice(item)],
     defaultNationality: json['default_nationality'] as String?,
+    latinNames: json['latin_names'] == true,
   );
 
   final List<PersonChoice> genders;
@@ -101,4 +113,7 @@ class PersonOptions {
   /// Libya first, then the Arab countries, then the rest.
   final List<PersonChoice> nationalities;
   final String? defaultNationality;
+
+  /// Names must be written in English letters, as in the passport (travel policies issued by the partner).
+  final bool latinNames;
 }

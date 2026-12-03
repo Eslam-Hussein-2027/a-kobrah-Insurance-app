@@ -2143,6 +2143,42 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تعذّرت قراءة الجواز. صوّر صفحة البيانات كاملة بإضاءة جيدة، مع ظهور السطرين في أسفلها.'**
   String get passportScanFailed;
+
+  /// No description provided for @latinNameHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'بالأحرف الإنجليزية كما في جواز السفر'**
+  String get latinNameHint;
+
+  /// No description provided for @latinNameError.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب الاسم بالأحرف الإنجليزية كما في جواز السفر'**
+  String get latinNameError;
+
+  /// No description provided for @latinNameRequiredFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب الاسم واللقب بالأحرف الإنجليزية كما في جواز السفر لـ: {names}'**
+  String latinNameRequiredFor(String names);
+
+  /// No description provided for @editDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل البيانات'**
+  String get editDetails;
+
+  /// No description provided for @priceFromTravelSystem.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر من منظومة تأمين السفر، ويُحسب حسب عمر كل مسافر.'**
+  String get priceFromTravelSystem;
+
+  /// No description provided for @calculatingPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ حساب السعر…'**
+  String get calculatingPrice;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -341,5 +341,11 @@
   "passportScanReading": "Reading the passport…",
   "passportScanDone": "Filled in from the passport. Check the details and add the place of birth.",
   "passportScanCheck": "Read the passport, but some details may be wrong. Check them carefully and add the place of birth.",
-  "passportScanFailed": "Couldn't read the passport. Photograph the whole data page in good light, with the two lines at the bottom visible."
+  "passportScanFailed": "Couldn't read the passport. Photograph the whole data page in good light, with the two lines at the bottom visible.",
+  "latinNameHint": "In English letters, as in the passport",
+  "latinNameError": "Write the name in English letters, as in the passport",
+  "latinNameRequiredFor": "Write the name and surname in English letters, as in the passport, for: {names}",
+  "editDetails": "Edit details",
+  "priceFromTravelSystem": "Price from the travel policy system, based on each traveller's age.",
+  "calculatingPrice": "Calculating the price…"
 }

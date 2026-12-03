@@ -156,6 +156,11 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
   String? _requiredText(String? value, {int min = 2}) =>
       (value == null || value.trim().length < min) ? context.l10n.requiredField : null;
 
+  /// With the travel partner linked, names are typed in English letters as in the passport.
+  String? _nameText(PersonOptions options, String? value, {int min = 2}) =>
+      _requiredText(value, min: min) ??
+      (options.latinNames && !isLatinName(value!) ? context.l10n.latinNameError : null);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -203,8 +208,12 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                       key: const ValueKey('full_name'),
                       controller: _name,
                       textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(hintText: l10n.tripleNameHint, errorText: _errors['full_name']),
-                      validator: (value) => _requiredText(value, min: 3),
+                      decoration: InputDecoration(
+                        hintText: options.latinNames ? 'AHMED ALI SALEM' : l10n.tripleNameHint,
+                        helperText: options.latinNames ? l10n.latinNameHint : null,
+                        errorText: _errors['full_name'],
+                      ),
+                      validator: (value) => _nameText(options, value, min: 3),
                     ),
                   ),
                   LabeledField(
@@ -214,8 +223,12 @@ class _PersonFormScreenState extends ConsumerState<PersonFormScreen> {
                       key: const ValueKey('surname'),
                       controller: _surname,
                       textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(errorText: _errors['surname']),
-                      validator: _requiredText,
+                      decoration: InputDecoration(
+                        hintText: options.latinNames ? 'ALSHERIF' : null,
+                        helperText: options.latinNames ? l10n.latinNameHint : null,
+                        errorText: _errors['surname'],
+                      ),
+                      validator: (value) => _nameText(options, value),
                     ),
                   ),
                   LabeledField(

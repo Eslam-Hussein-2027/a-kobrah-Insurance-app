@@ -68,5 +68,31 @@ class TravelSelection {
   double get total => duration.pricePerTraveller * travellers.length;
 }
 
+/// The price of the chosen trip for the chosen travellers, from the server (POST /travel/price): our
+/// table's price per traveller, or the travel partner's premium (by age, no per-traveller price).
+class TravelPrice {
+  const TravelPrice({
+    required this.premium,
+    required this.travellers,
+    this.pricePerTraveller,
+    this.fromPartner = false,
+  });
+
+  factory TravelPrice.fromJson(Map<String, dynamic> json) => TravelPrice(
+    premium: json['premium'].toString(),
+    travellers: (json['travellers'] as num).toInt(),
+    pricePerTraveller: json['price_per_traveller']?.toString(),
+    fromPartner: json['source'] == 'euroassist',
+  );
+
+  /// As the API writes it ("170.00", "47.500").
+  final String premium;
+  final int travellers;
+  final String? pricePerTraveller;
+
+  /// Calculated by the travel policy system (Euro Assist).
+  final bool fromPartner;
+}
+
 /// Same money format the API uses ("170.00").
 String amount(double value) => value.toStringAsFixed(2);

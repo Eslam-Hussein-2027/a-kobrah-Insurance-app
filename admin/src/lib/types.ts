@@ -84,8 +84,11 @@ export interface PricingSnapshot {
   price_per_traveller?: string;
   travellers?: number;
   premium: string;
-  /** "regulator": priced by the Insurance Supervisory Authority (official tariff, no base × factors). */
-  source?: 'tariff' | 'regulator';
+  /**
+   * "regulator": priced by the Insurance Supervisory Authority (official tariff, no base × factors).
+   * "euroassist": travel premium calculated by Euro Assist (by age); price_per_traveller is our table's, for reference.
+   */
+  source?: 'tariff' | 'regulator' | 'euroassist';
 }
 
 export type RegulatorStatus = 'pending' | 'unknown' | 'failed' | 'issued' | 'cancelled';
@@ -104,6 +107,22 @@ export interface PolicyRegulator {
   can_refund: boolean;
   can_cancel: boolean;
   cancellable_until: string | null;
+}
+
+export type EuroAssistStatus = 'draft' | 'pending' | 'failed' | 'published';
+
+/** A travel policy's state at Euro Assist (live link). */
+export interface PolicyEuroAssist {
+  policy_id: string | null;
+  /** Euro Assist's printed number, once it sent one. */
+  policy_no: string | null;
+  status: EnumValue<EuroAssistStatus> | null;
+  /** Euro Assist's refusal or the last failure. */
+  error: string | null;
+  attempts: number;
+  attempted_at: string | null;
+  can_retry: boolean;
+  can_refund: boolean;
 }
 
 /** GET /admin/regulator */
@@ -154,6 +173,8 @@ export interface AdminPolicy {
   pricing_snapshot?: PricingSnapshot | null;
   /** Null unless the policy went to the Insurance Supervisory Authority. */
   regulator?: PolicyRegulator | null;
+  /** Null unless the travel policy went to Euro Assist. */
+  euroassist?: PolicyEuroAssist | null;
   /** Same signed link as the QR printed on the policy (issued policies only). */
   verification_url?: string;
   created_at: string;

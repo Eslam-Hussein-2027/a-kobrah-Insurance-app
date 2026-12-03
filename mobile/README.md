@@ -9,7 +9,8 @@ It talks to the Laravel API in [`../backend`](../backend/README.md).
 
 Four tabs (right to left): **My insurance · Vehicles · Home · My account**.
 
-Products come from the API catalog: today **compulsory motor** and **travel** (instant) and **marine cargo** (request). Travel step 1 is a request form: the insured (one saved person per policy, with a + to add one), the zone, the length of stay and the start date; "معرفة السعر" opens the price and the issue button.
+Products come from the API catalog: today **compulsory motor** and **travel** (instant) and **marine cargo** (request). Travel step 1 is a request form: the insured (one saved person per policy, with a + to add one), the zone, the length of stay and the start date; "معرفة السعر" opens the review, which asks the server for the price (`POST /travel/price`: our table, or Euro Assist's premium by age when the travel partner is linked) before the issue button is enabled.
+With the partner linked (`latin_names` in `GET /persons/options`), the person form asks for the names in English letters as in the passport, and the travel form points to "تعديل البيانات" for a person saved with an Arabic name.
 Travel insurance and the People screens stay in the code but are reached only when the API offers travel.
 
 | Screen | What it does |

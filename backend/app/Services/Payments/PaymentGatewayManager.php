@@ -36,6 +36,14 @@ class PaymentGatewayManager
         return $this->container->make($class);
     }
 
+    /** Payments are a test (simulator, or DPAY's sandbox): no real money is taken. */
+    public static function usesTestMoney(): bool
+    {
+        $gateway = (string) config('payments.default');
+
+        return $gateway === 'simulator' || ($gateway === 'dpay' && (bool) config('payments.gateways.dpay.sandbox'));
+    }
+
     public function has(string $name): bool
     {
         return isset(self::GATEWAYS[$name]);

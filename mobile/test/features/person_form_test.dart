@@ -13,15 +13,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 class FakePersonsRepository extends PersonsRepository {
-  FakePersonsRepository() : super(ApiClient(Dio()));
+  FakePersonsRepository({this.latinNames = false}) : super(ApiClient(Dio()));
+
+  /// The travel partner is linked: names in English letters.
+  final bool latinNames;
 
   final List<PersonInput> created = [];
 
   @override
-  Future<PersonOptions> options() async => const PersonOptions(
-    genders: [(value: 'male', label: 'ذكر'), (value: 'female', label: 'أنثى')],
-    nationalities: [(value: 'LY', label: 'ليبيا'), (value: 'EG', label: 'مصر'), (value: 'TN', label: 'تونس')],
+  Future<PersonOptions> options() async => PersonOptions(
+    genders: const [(value: 'male', label: 'ذكر'), (value: 'female', label: 'أنثى')],
+    nationalities: const [(value: 'LY', label: 'ليبيا'), (value: 'EG', label: 'مصر'), (value: 'TN', label: 'تونس')],
     defaultNationality: 'LY',
+    latinNames: latinNames,
   );
 
   @override
@@ -47,8 +51,8 @@ class FakePassportScanner extends PassportScanner {
   Future<String?> scan(BuildContext context) async => text;
 }
 
-Future<FakePersonsRepository> _pump(WidgetTester tester, {PassportScanner? scanner}) async {
-  final repository = FakePersonsRepository();
+Future<FakePersonsRepository> _pump(WidgetTester tester, {PassportScanner? scanner, bool latinNames = false}) async {
+  final repository = FakePersonsRepository(latinNames: latinNames);
   await tester.binding.setSurfaceSize(const Size(420, 1800));
   final router = GoRouter(
     routes: [
@@ -150,6 +154,20 @@ void main() {
     expect(sent['passport_no'], 'LY1234567');
     expect((sent['birth_date'] as String).endsWith('-15'), isTrue);
     expect(find.text('open'), findsOneWidget); // back on the previous screen
+  });
+
+  testWidgets('with the travel partner linked, names are typed in English letters', (tester) async {
+    final repository = await _pump(tester, latinNames: true);
+
+    expect(find.text('بالأحرف الإنجليزية كما في جواز السفر'), findsNWidgets(2));
+
+    await _type(tester, 'full_name', 'سارة محمد علي');
+    await _type(tester, 'surname', 'Alsherif');
+    await tester.tap(find.widgetWithText(PrimaryButton, 'إضافة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اكتب الاسم بالأحرف الإنجليزية كما في جواز السفر'), findsOneWidget);
+    expect(repository.created, isEmpty);
   });
 
   testWidgets('no scan box where the phone cannot read passports (web, tests)', (tester) async {

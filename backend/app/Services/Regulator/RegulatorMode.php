@@ -2,6 +2,7 @@
 
 namespace App\Services\Regulator;
 
+use App\Services\Payments\PaymentGatewayManager;
 use InvalidArgumentException;
 
 /**
@@ -49,8 +50,6 @@ enum RegulatorMode: string
 
     private static function paymentsAreTest(): bool
     {
-        $gateway = (string) config('payments.default');
-
-        return $gateway === 'simulator' || ($gateway === 'dpay' && (bool) config('payments.gateways.dpay.sandbox'));
+        return PaymentGatewayManager::usesTestMoney();
     }
 }

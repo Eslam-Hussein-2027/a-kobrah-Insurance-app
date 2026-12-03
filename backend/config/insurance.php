@@ -159,6 +159,33 @@ return [
         'low_pool_warning' => (int) env('REGULATOR_LOW_POOL_WARNING', 100),
     ],
 
+    'euroassist' => [
+        // Link with Euro Assist's travel policy system (the company's travel policies, "Travel Insurance Core API"):
+        //   off   no link: travel prices from our table (dashboard → pricing); policies numbered and printed here.
+        //   live  the price of each travel policy is Euro Assist's: asking for the price in the app creates a draft
+        //         policy there (nothing is owed for a draft). Once paid, the draft is published there: the
+        //         customer gets Euro Assist's policy number and certificate (PDF). While payments are a test
+        //         (simulator or DPAY sandbox) drafts are created for the price but never published.
+        'mode' => env('EUROASSIST_MODE', 'off'),
+        'base_url' => env('EUROASSIST_BASE_URL', 'https://travelpolicy.euro-assist.com'),
+        // "Policy" as in their guide; set "api/Policy" if euroassist:check says so.
+        'policy_path' => env('EUROASSIST_POLICY_PATH', 'Policy'),
+        // The company's partner account at Euro Assist. Never commit them.
+        'username' => env('EUROASSIST_USERNAME'),
+        'password' => env('EUROASSIST_PASSWORD'),
+        'timeout_seconds' => (int) env('EUROASSIST_TIMEOUT_SECONDS', 30),
+        // Coverage plan: 8 Standard, 9 Premium (ids from euroassist:check).
+        'plan' => (int) env('EUROASSIST_PLAN', 8),
+        // Our zones → Euro Assist's: 1 Europe, 2 Worldwide excluding USA/Canada, 3 Worldwide.
+        'zones' => [
+            'arab' => (int) env('EUROASSIST_ZONE_ARAB', 2),
+            'schengen' => (int) env('EUROASSIST_ZONE_SCHENGEN', 1),
+            'worldwide' => (int) env('EUROASSIST_ZONE_WORLDWIDE', 3),
+        ],
+        // A price (draft) is reused for the same customer, travellers and dates for this long.
+        'quote_minutes' => (int) env('EUROASSIST_QUOTE_MINUTES', 120),
+    ],
+
     'validation' => [
         // Libyan mobile numbers, local format: 091 / 093 (Libyana), 092 / 094 (Almadar) + 7 digits.
         // These are the numbers the SMS provider can text, so sign-up codes always arrive.

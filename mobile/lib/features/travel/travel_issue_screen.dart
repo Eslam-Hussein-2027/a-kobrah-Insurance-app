@@ -80,8 +80,12 @@ class _TravelFormState extends ConsumerState<_TravelForm> {
     }
   }
 
+  /// The travel partner prints passport names: English letters (when it is linked).
+  bool get _latinNames => ref.read(personOptionsProvider).asData?.value.latinNames ?? false;
+
   void _showPrice(Person? insured) {
     if (!_formKey.currentState!.validate() || insured == null || !insured.canTravel) return;
+    if (_latinNames && !insured.hasLatinName) return;
 
     final zone = _zone!;
     context.push(
@@ -99,6 +103,7 @@ class _TravelFormState extends ConsumerState<_TravelForm> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final persons = ref.watch(personsProvider);
+    final latinNames = ref.watch(personOptionsProvider).asData?.value.latinNames ?? false;
     final all = persons.asData?.value ?? const <Person>[];
     final selectedId = _personChosen ? _personId : (_personId ?? all.firstOrNull?.id);
     final insured = all.where((p) => p.id == selectedId).firstOrNull;
@@ -175,6 +180,19 @@ class _TravelFormState extends ConsumerState<_TravelForm> {
                         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
                         onPressed: () => context.push('/persons/${insured.id}/edit', extra: insured),
                         child: Text(l10n.addPassport),
+                      ),
+                    ),
+                  )
+                else if (insured != null && latinNames && !insured.hasLatinName)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: NoticeBanner(
+                      icon: Icons.translate,
+                      message: l10n.latinNameRequiredFor(insured.name),
+                      action: TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
+                        onPressed: () => context.push('/persons/${insured.id}/edit', extra: insured),
+                        child: Text(l10n.editDetails),
                       ),
                     ),
                   ),

@@ -9,6 +9,7 @@ use App\Services\Regulator\Lisa\LisaClient;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\Resala\ResalaClient;
 use App\Services\Sms\SmsSender;
+use App\Services\Travel\EuroAssist\EuroAssistClient;
 use App\Support\PhoneNumber;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -42,6 +43,16 @@ class AppServiceProvider extends ServiceProvider
             cache: $app->make('cache.store'),
             timeoutSeconds: (int) config('insurance.regulator.timeout_seconds'),
             issueTimeoutSeconds: (int) config('insurance.regulator.issue_timeout_seconds'),
+        ));
+
+        // Euro Assist (travel policies). The login token is cached in the default cache store.
+        $this->app->singleton(EuroAssistClient::class, fn ($app) => new EuroAssistClient(
+            baseUrl: (string) config('insurance.euroassist.base_url'),
+            username: config('insurance.euroassist.username') ?: null,
+            password: config('insurance.euroassist.password') ?: null,
+            cache: $app->make('cache.store'),
+            timeoutSeconds: (int) config('insurance.euroassist.timeout_seconds'),
+            policyPath: (string) config('insurance.euroassist.policy_path'),
         ));
 
         // Sign-up and password-reset codes.
@@ -85,6 +96,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Payment codes: a few tries per payment, so a code can't be guessed.
         RateLimiter::for('payment-otp', fn (Request $request) => Limit::perMinute(5)->by('payment-otp:'.$request->user()?->id.':'.$request->route('payment')));
+
+        // Travel prices and policies (each may create a draft policy at Euro Assist).
+        RateLimiter::for('travel-price', fn (Request $request) => [
+            Limit::perMinute(10)->by('travel-price:'.($request->user()?->id ?: $request->ip())),
+            Limit::perDay(100)->by('travel-price-day:'.($request->user()?->id ?: $request->ip())),
+        ]);
 
         RateLimiter::for('policy-verification', fn (Request $request) => Limit::perMinute(10)->by('verify:'.$request->ip()));
     }

@@ -21,6 +21,8 @@ class InsuredPersonController extends Controller
             'genders' => array_map(fn (Gender $gender) => $gender->toArray(), Gender::cases()),
             'nationalities' => Country::options(),
             'default_nationality' => (string) config('countries.default'),
+            // Names in English letters, as in the passport (Euro Assist link on).
+            'latin_names' => PersonRequest::latinNamesRequired(),
         ]);
     }
 

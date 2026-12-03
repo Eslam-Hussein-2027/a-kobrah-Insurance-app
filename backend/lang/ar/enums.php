@@ -25,6 +25,13 @@ return [
         'cancelled' => 'أُلغيت لدى الهيئة',
     ],
 
+    'euroassist_status' => [
+        'draft' => 'مسودة لدى Euro Assist',
+        'pending' => 'بانتظار النشر لدى Euro Assist',
+        'failed' => 'رفضتها Euro Assist',
+        'published' => 'صدرت من Euro Assist',
+    ],
+
     'payment_method' => [
         'ONLINE' => 'دفع إلكتروني',
         'OFFICE' => 'الدفع في المكتب',

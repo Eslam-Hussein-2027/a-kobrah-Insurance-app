@@ -1125,4 +1125,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get passportScanFailed =>
       'Couldn\'t read the passport. Photograph the whole data page in good light, with the two lines at the bottom visible.';
+
+  @override
+  String get latinNameHint => 'In English letters, as in the passport';
+
+  @override
+  String get latinNameError => 'Write the name in English letters, as in the passport';
+
+  @override
+  String latinNameRequiredFor(String names) {
+    return 'Write the name and surname in English letters, as in the passport, for: $names';
+  }
+
+  @override
+  String get editDetails => 'Edit details';
+
+  @override
+  String get priceFromTravelSystem => 'Price from the travel policy system, based on each traveller\'s age.';
+
+  @override
+  String get calculatingPrice => 'Calculating the price…';
 }

@@ -9,6 +9,7 @@ use App\Http\Resources\PolicyResource;
 use App\Http\Responses\ApiResponse;
 use App\Services\Policy\PolicyService;
 use App\Services\Pricing\TravelQuoteService;
+use App\Services\Travel\TravelPricing;
 use Illuminate\Http\JsonResponse;
 
 class TravelController extends Controller
@@ -32,6 +33,23 @@ class TravelController extends Controller
         $quote = $this->quotes->quote($request->zone(), (int) $request->validated('days'), (int) $request->validated('travellers'));
 
         return ApiResponse::success($quote->toArray());
+    }
+
+    /**
+     * The price of the policy for the chosen travellers and dates (the review step). With the Euro Assist
+     * link on it is Euro Assist's premium: a draft is created there and reused when the policy is issued.
+     */
+    public function price(StoreTravelPolicyRequest $request, TravelPricing $pricing): JsonResponse
+    {
+        $price = $pricing->price(
+            $request->user(),
+            $request->zone(),
+            (int) $request->validated('days'),
+            $request->startDate(),
+            $request->travellers(),
+        );
+
+        return ApiResponse::success($price->toArray());
     }
 
     public function store(StoreTravelPolicyRequest $request, PolicyService $policies): JsonResponse

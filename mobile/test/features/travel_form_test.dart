@@ -38,7 +38,14 @@ class FakeTravelRepository extends TravelRepository {
 }
 
 class FakePersonsRepository extends PersonsRepository {
-  FakePersonsRepository() : super(ApiClient(Dio()));
+  FakePersonsRepository({this.latinNames = false}) : super(ApiClient(Dio()));
+
+  /// The travel partner is linked: names in English letters.
+  final bool latinNames;
+
+  @override
+  Future<PersonOptions> options() async =>
+      PersonOptions(genders: const [], nationalities: const [], defaultNationality: 'LY', latinNames: latinNames);
 
   final people = <Person>[
     const Person(id: 1, fullName: 'أحمد الشريف', birthDate: '1988-04-12', age: 38, passportNo: 'LY1234567'),
@@ -70,9 +77,9 @@ class _AddPersonPage extends ConsumerWidget {
   );
 }
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(WidgetTester tester, {bool latinNames = false}) async {
   await tester.binding.setSurfaceSize(const Size(420, 1400));
-  final persons = FakePersonsRepository();
+  final persons = FakePersonsRepository(latinNames: latinNames);
   final router = GoRouter(
     routes: [
       GoRoute(path: '/', builder: (_, _) => const TravelIssueScreen()),
@@ -171,6 +178,21 @@ void main() {
     expect(find.text('يرجى إضافة رقم جواز السفر لـ: سارة محمد'), findsOneWidget);
     await _showPrice(tester);
     expect(find.textContaining('review'), findsNothing);
+  });
+
+  testWidgets('with the travel partner linked, an Arabic name must be edited first', (tester) async {
+    await _pump(tester, latinNames: true);
+
+    await _choose(tester, 'zone', 'الدول العربية');
+    await _choose(tester, 'days', '7 أيام');
+
+    expect(find.text('اكتب الاسم واللقب بالأحرف الإنجليزية كما في جواز السفر لـ: أحمد الشريف'), findsOneWidget);
+    await _showPrice(tester);
+    expect(find.textContaining('review'), findsNothing);
+
+    await tester.tap(find.text('تعديل البيانات'));
+    await tester.pumpAndSettle();
+    expect(find.text('edit person'), findsOneWidget);
   });
 
   testWidgets('"+" adds a person and selects them', (tester) async {

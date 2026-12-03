@@ -28,6 +28,8 @@ class AdminPolicyResource extends JsonResource
             'policy_no' => $this->policy_no,
             // The Insurance Supervisory Authority's side (live link).
             'regulator' => $this->regulatorData(),
+            // Euro Assist's side (travel, live link).
+            'euroassist' => $this->euroAssistData(),
             'product' => $this->product->toArray(),
             'title' => $this->displayName(),
             'status' => $this->status->toArray(),
@@ -57,6 +59,28 @@ class AdminPolicyResource extends JsonResource
                 fn () => app(PolicyVerificationService::class)->url($this->resource),
             ),
             'created_at' => $this->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function euroAssistData(): ?array
+    {
+        if ($this->euroassist_status === null && $this->euroassist_policy_id === null) {
+            return null;
+        }
+
+        return [
+            'policy_id' => $this->euroassist_policy_id,
+            'policy_no' => $this->euroassist_policy_no,
+            'status' => $this->euroassist_status?->toArray(),
+            'error' => $this->euroassist_error,
+            'attempts' => $this->euroassist_attempts,
+            'attempted_at' => $this->euroassist_attempted_at?->toIso8601String(),
+            // Actions the dashboard offers.
+            'can_retry' => $this->isIssuing(),
+            'can_refund' => $this->isIssuing(),
         ];
     }
 

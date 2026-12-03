@@ -21,10 +21,10 @@ class PolicyResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            // The number on the policy the customer holds: the authority's (LISA-…) once it issued it.
+            // The number on the policy the customer holds: the authority's (LISA-…) or Euro Assist's once they issued it.
             'policy_no' => $this->displayNumber(),
             'reference' => $this->policy_no,
-            'official' => $this->isIssuedByRegulator(),
+            'official' => $this->isIssuedOutside(),
             'product' => $this->product->toArray(),
             'title' => $this->displayName(),
             'status' => $this->status->toArray(),
@@ -53,8 +53,12 @@ class PolicyResource extends JsonResource
                 in_array($this->status, [PolicyStatus::Active, PolicyStatus::Expired], true),
                 fn () => app(PolicyVerificationService::class)->url($this->resource),
             ),
-            // Paid, waiting for the authority to issue it (live link).
-            'issuing_message' => $this->when($this->isIssuing(), fn () => __('messages.regulator.issuing'), null),
+            // Paid, waiting for the authority (motor) or Euro Assist (travel) to issue it.
+            'issuing_message' => $this->when(
+                $this->isIssuing(),
+                fn () => $this->isTravel() ? __('messages.euroassist.issuing') : __('messages.regulator.issuing'),
+                null,
+            ),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }
