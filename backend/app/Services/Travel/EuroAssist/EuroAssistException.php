@@ -70,6 +70,13 @@ class EuroAssistException extends RuntimeException
         return $this->providerText;
     }
 
+    /** Their price list has no price for this zone, plan, trip length or age ("Price Not Found …"). */
+    public function isNoPrice(): bool
+    {
+        return $this->type === EuroAssistErrorType::Rejected
+            && str_contains(strtolower((string) $this->providerText), 'price not found');
+    }
+
     /** Worth trying again later without changing anything. */
     public function isTemporary(): bool
     {

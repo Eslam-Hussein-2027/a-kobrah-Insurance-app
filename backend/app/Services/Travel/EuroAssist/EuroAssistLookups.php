@@ -181,7 +181,7 @@ final readonly class EuroAssistLookups
             }
 
             $id = EuroAssistDraft::pick($item, ['id', 'value', 'key', 'code']);
-            $name = EuroAssistDraft::pick($item, ['name', 'nameEn', 'englishName', 'text', 'title', 'typeName', 'policyTypeName', 'nameAr', 'description']);
+            $name = EuroAssistDraft::pick($item, ['name', 'nameEn', 'englishName', 'text', 'title', 'type', 'typeName', 'policyTypeName', 'nameAr', 'description']);
 
             if (is_numeric($id)) {
                 $list[(int) $id] = is_scalar($name) && trim((string) $name) !== '' ? trim((string) $name) : (string) $id;

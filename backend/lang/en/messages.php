@@ -98,6 +98,7 @@ return [
     'euroassist' => [
         'unavailable' => 'The travel policy system cannot be reached right now. Please try again shortly.',
         'refused' => 'The travel policy system refused the details: :message',
+        'no_price' => "The travel policy system has no price for this trip (zone, length of stay or traveller's age). Please contact the branch.",
         'latin_names' => 'Write the name in English letters, as in the passport.',
         'latin_names_required' => 'Write the name and surname in English letters, as in the passport, for: :names',
         'details_missing' => "Complete the traveller's details (gender, nationality and passport number) for: :names",

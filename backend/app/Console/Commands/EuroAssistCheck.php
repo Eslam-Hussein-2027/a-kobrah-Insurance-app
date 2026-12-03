@@ -342,7 +342,16 @@ class EuroAssistCheck extends Command
         $this->line('  '.ucfirst($name).' in their countries: '.($entries === [] ? 'none' : $json($entries)));
     }
 
-    /** One draft for a made-up traveller: shows the premium, currency and fields Euro Assist sends back. */
+    /** Trip lengths and ages tried when their price list has no price for the first test trip. */
+    private const SEARCH_DAYS = [7, 30, 62, 92];
+
+    private const SEARCH_AGES = [25, 45, 65];
+
+    /**
+     * One draft for a made-up traveller: shows the premium, currency and fields Euro Assist sends back. When
+     * their price list has nothing for it, other zones, trip lengths and ages are tried until one is priced
+     * (refused tries create nothing there).
+     */
     private function quote(EuroAssistClient $client, EuroAssistLookups $lookups): bool
     {
         if (! $this->confirm('Create ONE draft policy at Euro Assist for a test traveller? It is not published and nothing is owed.', true)) {
@@ -350,26 +359,101 @@ class EuroAssistCheck extends Command
         }
 
         $tomorrow = CarbonImmutable::parse(CarbonImmutable::now('Africa/Tripoli')->addDay()->toDateString());
-        try {
-            $input = EuroAssistPolicyInput::make(TravelZone::Schengen, 7, $tomorrow, [
-                new EuroAssistTraveller('TEST', 'TRAVELLER', CarbonImmutable::parse('1990-01-01'), 'X1234567', 'male', (string) config('countries.default')),
-            ], $lookups);
-        } catch (InvalidArgumentException $exception) {
-            $this->error('No test draft: '.$exception->getMessage());
+        $searching = false;
 
-            return false;
+        foreach ($this->testTrips() as $zone => $tries) {
+            foreach ($tries as $days => $ages) {
+                $refused = [];
+
+                foreach ($ages as $age) {
+                    try {
+                        $input = EuroAssistPolicyInput::make(TravelZone::from($zone), $days, $tomorrow, [
+                            new EuroAssistTraveller('TEST', 'TRAVELLER', $tomorrow->subYears($age)->subMonths(2), 'X1234567', 'male', (string) config('countries.default')),
+                        ], $lookups);
+                    } catch (InvalidArgumentException $exception) {
+                        $this->error('No test draft: '.$exception->getMessage());
+
+                        return false;
+                    }
+
+                    $trip = sprintf('zone %s (%d) · %d days · age %d', $zone, $input->zone, $days, $age);
+
+                    if (! $searching) {
+                        $this->line('Sent: '.json_encode($input->toArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                    }
+
+                    try {
+                        $answer = $client->createRaw($input->toArray());
+                    } catch (EuroAssistException $exception) {
+                        if (! $searching) {
+                            $this->error('Draft refused: '.$exception->type->value.' — '.($exception->providerMessage() ?? $exception->getMessage()));
+                        }
+
+                        if (! $exception->isNoPrice()) {
+                            if ($searching) {
+                                $this->error("  {$trip}: ".$exception->type->value.' — '.($exception->providerMessage() ?? $exception->getMessage()));
+                            }
+
+                            return false;
+                        }
+
+                        if (! $searching) {
+                            $this->line('Their price list has no price for this trip. Trying other zones, trip lengths and ages (refused tries create nothing):');
+                            $searching = true;
+                        } else {
+                            $refused[] = $age;
+                        }
+
+                        continue;
+                    }
+
+                    if ($refused !== []) {
+                        $this->line(sprintf('  zone %s (%d) · %d days: no price for ages %s', $zone, $input->zone, $days, implode(', ', $refused)));
+                    }
+
+                    if ($searching) {
+                        $this->info("  Priced: {$trip}");
+                        $this->line('Sent: '.json_encode($input->toArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                    }
+
+                    return $this->showDraft($answer, $trip);
+                }
+
+                if ($refused !== []) {
+                    $this->line(sprintf('  zone %s (%d) · %d days: no price for ages %s', $zone, $input->zone, $days, implode(', ', $refused)));
+                }
+            }
         }
 
-        $this->line('Sent: '.json_encode($input->toArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $plan = (int) config('insurance.euroassist.plan');
+        $this->error("No price for any of these trips: plan {$plan} has no price list at Euro Assist yet. Ask them to add prices for it (zones, trip lengths, ages).");
 
-        try {
-            $answer = $client->createRaw($input->toArray());
-        } catch (EuroAssistException $exception) {
-            $this->error('Draft refused: '.$exception->type->value.' — '.($exception->providerMessage() ?? $exception->getMessage()));
+        return false;
+    }
 
-            return false;
+    /**
+     * The first test trip (Europe, 7 days, age 36), then the others: zone => days => ages.
+     *
+     * @return array<string, array<int, list<int>>>
+     */
+    private function testTrips(): array
+    {
+        $trips = [TravelZone::Schengen->value => [7 => [36]]];
+
+        foreach (TravelZone::cases() as $zone) {
+            foreach (self::SEARCH_DAYS as $days) {
+                $trips[$zone->value][$days] = [...($trips[$zone->value][$days] ?? []), ...self::SEARCH_AGES];
+            }
         }
 
+        return $trips;
+    }
+
+    /**
+     * @param  array<string, mixed>  $answer
+     */
+    private function showDraft(array $answer, string $trip): bool
+    {
         $this->line('Answer: '.json_encode($answer, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
         try {
@@ -381,11 +465,12 @@ class EuroAssistCheck extends Command
         }
 
         $this->info(sprintf(
-            'Draft: id %s, number %s, premium %s%s (7 days, Schengen zone, one adult). Not published.',
+            'Draft: id %s, number %s, premium %s%s (%s, one adult). Not published.',
             $draft->id,
             $draft->policyNo ?? '—',
             $draft->premium,
             $draft->currency ? ' '.$draft->currency : '',
+            $trip,
         ));
         $this->warn('Compare this premium with the price the branch charges for the same trip, and check its currency.');
 

@@ -12,9 +12,11 @@ use App\Models\User;
 use App\Services\Travel\EuroAssist\EuroAssistClient;
 use Carbon\CarbonImmutable;
 use Database\Seeders\TravelRateSeeder;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -233,6 +235,15 @@ class EuroAssistTest extends TestCase
             ->assertJsonPath('message', 'رفضت منظومة تأمين السفر البيانات: Passport number already insured for these dates');
     }
 
+    public function test_a_trip_their_price_list_does_not_cover_sends_the_customer_to_the_branch(): void
+    {
+        $this->createAnswer = $this->noPrice();
+
+        $this->price()
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'لا يوجد سعر لهذه الرحلة في منظومة تأمين السفر (حسب المنطقة أو مدة الرحلة أو عمر المسافر). يرجى التواصل مع الفرع.');
+    }
+
     public function test_when_euro_assist_is_down_the_customer_is_asked_to_try_later(): void
     {
         $this->createAnswer = Http::response('<html>Bad gateway</html>', 502);
@@ -413,6 +424,7 @@ class EuroAssistTest extends TestCase
         $this->artisan('euroassist:check')
             ->expectsOutputToContain('Login: accepted')
             ->expectsOutputToContain('Plans: 1018 Demo')
+            ->expectsOutputToContain('Policy types: 1 Single Policy, 2 Group Policy, 3 Family Policy')
             ->expectsOutputToContain('Plan used: 1018 (Demo)')
             ->expectsOutputToContain('Zone schengen → 1 (Europe)')
             ->expectsOutputToContain('Zone worldwide → 3 (Worldwide)')
@@ -431,7 +443,7 @@ class EuroAssistTest extends TestCase
 
         $this->artisan('euroassist:check --raw')
             ->expectsOutputToContain("EUROASSIST_PLAN=8 is not one of the account's plans: set EUROASSIST_PLAN=1018 in .env.")
-            ->expectsOutputToContain('Libya in their countries: [{"id":124,"name":"Libya"}]')
+            ->expectsOutputToContain('Libya in their countries: [{"id":124,"code":"LY","name":"Libya"}]')
             ->expectsOutputToContain('Done, with 1 warning(s) above')
             ->assertSuccessful();
     }
@@ -446,6 +458,41 @@ class EuroAssistTest extends TestCase
         $this->assertSame('TEST', $this->created[0]['firstName']);
         $this->assertSame(124, $this->created[0]['nationality']);
         $this->assertSame(0, $this->callCount('PUT /Policy/Publish%20Policy/EA-DRAFT-1/true'));
+    }
+
+    public function test_check_command_looks_for_a_trip_their_price_list_covers(): void
+    {
+        // As the Demo plan answered: no price for Europe, 7 days, age 36. Here only 30 days to the Arab zone is priced.
+        $this->createAnswer = fn (Request $request) => $request->data()['duration'] === 30 && $request->data()['polcyZone'] === '2'
+            ? null
+            : $this->noPrice();
+
+        $this->artisan('euroassist:check --quote')
+            ->expectsConfirmation('Create ONE draft policy at Euro Assist for a test traveller? It is not published and nothing is owed.', 'yes')
+            ->expectsOutputToContain('Draft refused: rejected — Price Not Found please check price list for zone and plan and age ..')
+            ->expectsOutputToContain('Trying other zones, trip lengths and ages')
+            ->expectsOutputToContain('zone schengen (1) · 7 days: no price for ages 25, 45, 65')
+            ->expectsOutputToContain('zone schengen (1) · 92 days: no price for ages 25, 45, 65')
+            ->expectsOutputToContain('zone arab (2) · 7 days: no price for ages 25, 45, 65')
+            ->expectsOutputToContain('Priced: zone arab (2) · 30 days · age 25')
+            ->expectsOutputToContain('Draft: id EA-DRAFT-1, number —, premium 47.500')
+            ->assertSuccessful();
+
+        $this->assertCount(1, $this->created);
+    }
+
+    public function test_check_command_says_when_the_plan_has_no_prices(): void
+    {
+        $this->createAnswer = $this->noPrice();
+
+        $this->artisan('euroassist:check --quote')
+            ->expectsConfirmation('Create ONE draft policy at Euro Assist for a test traveller? It is not published and nothing is owed.', 'yes')
+            ->expectsOutputToContain('zone worldwide (3) · 92 days: no price for ages 25, 45, 65')
+            ->expectsOutputToContain('No price for any of these trips: plan 1018 has no price list at Euro Assist yet.')
+            ->assertFailed();
+
+        $this->assertSame([], $this->created);
+        $this->assertSame(1 + 3 * 4 * 3, $this->callCount('POST /Policy/Create%20Policy'));
     }
 
     public function test_check_command_finds_the_api_host(): void
@@ -537,6 +584,12 @@ class EuroAssistTest extends TestCase
         ]);
     }
 
+    /** Their answer when the plan's price list has nothing for the zone, trip length or age. */
+    private function noPrice(): Response|PromiseInterface
+    {
+        return Http::response('Price Not Found please check price list for zone and plan and age ..', 400, ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
+
     private function callCount(string $call): int
     {
         return count(array_filter($this->calls, fn (string $made) => $made === $call));
@@ -587,14 +640,15 @@ class EuroAssistTest extends TestCase
                     'message' => 'Authenticated !.. , Welcome to Our Api',
                     'expiresOn' => now()->addHours(2)->toIso8601ZuluString(),
                 ]),
-                // As the company's test account answers: their own country numbers, Son / Daughter / Spouse.
+                // As the company's test account answers: their own country numbers (with the ISO code), Son / Daughter / Spouse.
                 $path === '/Policy/getPloiciesLookUps' => Http::response([
-                    'ploicyTypes' => [['id' => 1, 'name' => 'Single'], ['id' => 2, 'name' => 'Group'], ['id' => 3, 'name' => 'Family']],
+                    'ploicyTypes' => [['id' => 1, 'type' => 'Single Policy'], ['id' => 2, 'type' => 'Group Policy'], ['id' => 3, 'type' => 'Family Policy']],
                     'plans' => [['id' => 1018, 'name' => 'Demo']],
                     'zones' => [['id' => 1, 'name' => 'Europe'], ['id' => 2, 'name' => 'Worldwide excluding USA and Canada'], ['id' => 3, 'name' => 'Worldwide']],
                     'countries' => [
-                        ['id' => 66, 'name' => 'Egypt'], ['id' => 124, 'name' => 'Libya'], ['id' => 199, 'name' => 'Spain'],
-                        ['id' => 218, 'name' => 'Tunisia'], ['id' => 230, 'name' => 'United Kingdom'], ['id' => 240, 'name' => 'Aruba'],
+                        ['id' => 66, 'code' => 'EG', 'name' => 'Egypt'], ['id' => 124, 'code' => 'LY', 'name' => 'Libya'],
+                        ['id' => 199, 'code' => 'ES', 'name' => 'Spain'], ['id' => 218, 'code' => 'TN', 'name' => 'Tunisia'],
+                        ['id' => 230, 'code' => 'GB', 'name' => 'United Kingdom'], ['id' => 240, 'code' => 'AW', 'name' => 'Aruba'],
                     ],
                     'relationships' => [['id' => 1, 'name' => 'Son'], ['id' => 2, 'name' => 'Daughter'], ['id' => 3, 'name' => 'Spouse']],
                 ]),

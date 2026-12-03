@@ -164,6 +164,12 @@ class TravelPricing
      */
     public static function forCustomer(EuroAssistException $exception, array $context = []): BusinessRuleException
     {
+        if ($exception->isNoPrice()) {
+            Log::warning('Euro Assist has no price for this trip', [...$context, 'message' => $exception->providerMessage()]);
+
+            return new BusinessRuleException(__('messages.euroassist.no_price'));
+        }
+
         if ($exception->type === EuroAssistErrorType::Rejected && $exception->providerMessage() !== null) {
             Log::warning('Euro Assist refused a travel policy', [...$context, 'message' => $exception->providerMessage()]);
 

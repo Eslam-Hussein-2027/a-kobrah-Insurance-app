@@ -260,9 +260,13 @@ paid → ISSUING (euroassist_status pending) → PUT /Policy/Publish Policy/{id}
 - Our zones map to theirs in `config/insurance.php` (`EUROASSIST_ZONE_*`); one plan for all (`EUROASSIST_PLAN`,
   one of the account's plans). The destination is left empty, so the certificate shows the zone.
 - Their ids are their own, read from `GET /Policy/getPloiciesLookUps` (cached 12 h, `EUROASSIST_LOOKUPS_MINUTES`):
-  countries are numbered 1, 2, 3… (not ISO), so nationalities are matched by English name, or by other names in
-  `config/countries.php` → `other_names` (`EuroAssistLookups::countryId`); a nationality they do not list cannot be
-  bought online (422, the customer is sent to the branch). Relationships are matched by name (Son / Daughter /
+  countries are numbered 1, 2, 3… (not ISO; Libya is 136) and carry their ISO code (`"code": "LY"`), which is
+  matched first; otherwise the English name or other names in `config/countries.php` → `other_names`
+  (`EuroAssistLookups::countryId`). A nationality they do not list (Kosovo) cannot be bought online (422, the
+  customer is sent to the branch).
+- Their price list decides which trips have a price: "Price Not Found …" (zone, plan, trip length, age) tells the
+  customer to contact the branch. `euroassist:check --quote` then tries other zones, lengths and ages until one is
+  priced (refused tries create nothing). Relationships are matched by name (Son / Daughter /
   Spouse in the live account; Spouse / Child / Parent in the guide).
 - One traveller → single policy (1). The account holder with their spouse and children → family (3), each member
   with their relationship; anyone else (parents, friends, a trip without the holder) → group (2).
