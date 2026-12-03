@@ -61,7 +61,7 @@ class EuroAssistTest extends TestCase
             'payments.default' => 'dpay',
             'payments.gateways.dpay.sandbox' => false,
             'insurance.euroassist.mode' => 'live',
-            'insurance.euroassist.base_url' => 'https://travelpolicy.euro-assist.com',
+            'insurance.euroassist.base_url' => 'https://travelpolicy-api.euro-assist.com',
             'insurance.euroassist.username' => 'alarabia',
             'insurance.euroassist.password' => 'secret-password',
         ]);

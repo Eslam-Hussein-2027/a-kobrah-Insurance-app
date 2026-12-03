@@ -167,7 +167,8 @@ return [
         //         customer gets Euro Assist's policy number and certificate (PDF). While payments are a test
         //         (simulator or DPAY sandbox) drafts are created for the price but never published.
         'mode' => env('EUROASSIST_MODE', 'off'),
-        'base_url' => env('EUROASSIST_BASE_URL', 'https://travelpolicy.euro-assist.com'),
+        // The API host (its Swagger page: /swagger/index.html). travelpolicy.euro-assist.com is the web portal.
+        'base_url' => env('EUROASSIST_BASE_URL', 'https://travelpolicy-api.euro-assist.com'),
         // "Policy" as in their guide; set "api/Policy" if euroassist:check says so.
         'policy_path' => env('EUROASSIST_POLICY_PATH', 'Policy'),
         // The company's partner account at Euro Assist. Never commit them.
