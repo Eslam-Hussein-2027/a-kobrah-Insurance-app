@@ -11,6 +11,7 @@ use App\Services\Travel\EuroAssist\EuroAssistClient;
 use App\Services\Travel\EuroAssist\EuroAssistDraft;
 use App\Services\Travel\EuroAssist\EuroAssistErrorType;
 use App\Services\Travel\EuroAssist\EuroAssistException;
+use App\Services\Travel\EuroAssist\EuroAssistNationalityNotListed;
 use App\Services\Travel\EuroAssist\EuroAssistPolicyInput;
 use App\Services\Travel\EuroAssist\EuroAssistTraveller;
 use Carbon\CarbonImmutable;
@@ -63,7 +64,7 @@ class TravelPricing
             return TravelPrice::fromTariff($quote);
         }
 
-        $input = $this->input($zone, $days, $start, $travellers);
+        $input = $this->input($customer, $zone, $days, $start, $travellers);
 
         return TravelPrice::fromDraft($quote, $this->draft($customer, $input, $forIssue));
     }
@@ -109,13 +110,14 @@ class TravelPricing
 
     /**
      * Euro Assist prints the passport names (the certificate is used for visas): Latin letters, and
-     * gender and nationality are required.
+     * gender and nationality are required. Nationalities and relationships go as their ids, from their
+     * lists.
      *
      * @param  Collection<int, InsuredPerson>  $travellers
      *
      * @throws BusinessRuleException
      */
-    private function input(TravelZone $zone, int $days, CarbonImmutable $start, Collection $travellers): EuroAssistPolicyInput
+    private function input(User $customer, TravelZone $zone, int $days, CarbonImmutable $start, Collection $travellers): EuroAssistPolicyInput
     {
         $list = $travellers->map(fn (InsuredPerson $person) => EuroAssistTraveller::fromPerson($person));
 
@@ -136,7 +138,17 @@ class TravelPricing
         }
 
         try {
-            return EuroAssistPolicyInput::make($zone, $days, $start, $list->values()->all());
+            $lookups = $this->euroAssist->lookups();
+        } catch (EuroAssistException $exception) {
+            throw self::forCustomer($exception, ['customer_id' => $customer->id]);
+        }
+
+        try {
+            return EuroAssistPolicyInput::make($zone, $days, $start, $list->values()->all(), $lookups);
+        } catch (EuroAssistNationalityNotListed $exception) {
+            Log::warning('Euro Assist: nationality not in their country list', ['reason' => $exception->getMessage()]);
+
+            throw new BusinessRuleException(__('messages.euroassist.nationality_not_listed', ['names' => $exception->names()]));
         } catch (InvalidArgumentException $exception) {
             Log::error('Euro Assist: travel policy cannot be sent', ['reason' => $exception->getMessage()]);
 

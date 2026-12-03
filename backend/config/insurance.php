@@ -175,7 +175,8 @@ return [
         'username' => env('EUROASSIST_USERNAME'),
         'password' => env('EUROASSIST_PASSWORD'),
         'timeout_seconds' => (int) env('EUROASSIST_TIMEOUT_SECONDS', 30),
-        // Coverage plan: 8 Standard, 9 Premium (ids from euroassist:check).
+        // Coverage plan, one of the account's plans listed by euroassist:check (their guide: 8 Standard, 9 Premium;
+        // the test account has only 1018 Demo).
         'plan' => (int) env('EUROASSIST_PLAN', 8),
         // Our zones → Euro Assist's: 1 Europe, 2 Worldwide excluding USA/Canada, 3 Worldwide.
         'zones' => [
@@ -185,6 +186,8 @@ return [
         ],
         // A price (draft) is reused for the same customer, travellers and dates for this long.
         'quote_minutes' => (int) env('EUROASSIST_QUOTE_MINUTES', 120),
+        // Their lists (countries, relationships, plans) are read again after this long.
+        'lookups_minutes' => (int) env('EUROASSIST_LOOKUPS_MINUTES', 720),
     ],
 
     'validation' => [

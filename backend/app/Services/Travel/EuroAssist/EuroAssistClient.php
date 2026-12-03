@@ -32,6 +32,8 @@ class EuroAssistClient
         private readonly int $timeoutSeconds = 30,
         /** "Policy" as in their guide; some installations serve the same endpoints under "api/Policy". */
         private readonly string $policyPath = 'Policy',
+        /** Their lists (countries, relationships…) are kept this long: every price needs them. */
+        private readonly int $lookupsMinutes = 720,
     ) {}
 
     public function isConfigured(): bool
@@ -47,7 +49,7 @@ class EuroAssistClient
     /** A copy talking to another address (used by euroassist:check to find the right one). */
     public function withAddress(string $baseUrl, string $policyPath): self
     {
-        return new self($baseUrl, $this->username, $this->password, $this->cache, $this->timeoutSeconds, $policyPath);
+        return new self($baseUrl, $this->username, $this->password, $this->cache, $this->timeoutSeconds, $policyPath, $this->lookupsMinutes);
     }
 
     /**
@@ -66,11 +68,35 @@ class EuroAssistClient
     }
 
     /**
+     * Their plans, zones, countries and relationships: from the cache, or asked again with $fresh.
+     *
      * @throws EuroAssistException
      */
-    public function lookups(): EuroAssistLookups
+    public function lookups(bool $fresh = false): EuroAssistLookups
     {
-        return EuroAssistLookups::fromArray($this->object($this->call('get', $this->policy('getPloiciesLookUps'))));
+        return EuroAssistLookups::fromArray($this->rawLookups($fresh));
+    }
+
+    /**
+     * The lists as they sent them (euroassist:check --raw shows them).
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EuroAssistException
+     */
+    public function rawLookups(bool $fresh = false): array
+    {
+        $key = 'euroassist:lookups:'.substr(hash('sha256', $this->baseUrl().'|'.$this->policyPath.'|'.$this->username), 0, 16);
+        $cached = $fresh ? null : $this->cache->get($key);
+
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $body = $this->object($this->call('get', $this->policy('getPloiciesLookUps')));
+        $this->cache->put($key, $body, now()->addMinutes(max(1, $this->lookupsMinutes)));
+
+        return $body;
     }
 
     /**

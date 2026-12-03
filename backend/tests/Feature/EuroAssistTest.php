@@ -64,6 +64,8 @@ class EuroAssistTest extends TestCase
             'insurance.euroassist.base_url' => 'https://travelpolicy-api.euro-assist.com',
             'insurance.euroassist.username' => 'alarabia',
             'insurance.euroassist.password' => 'secret-password',
+            // The account's only plan (as the test account Euro Assist gave the company).
+            'insurance.euroassist.plan' => 1018,
         ]);
 
         $this->customer = $this->customer();
@@ -103,26 +105,27 @@ class EuroAssistTest extends TestCase
             ->assertJsonPath('data.travellers', 1)
             ->assertJsonPath('data.premium', '47.50');
 
-        $this->assertSame(['POST /api/Login/Login', 'POST /Policy/Create%20Policy'], $this->calls);
+        $this->assertSame(['POST /api/Login/Login', 'GET /Policy/getPloiciesLookUps', 'POST /Policy/Create%20Policy'], $this->calls);
         $this->assertSame([
             'policyType' => 1,
             'firstName' => 'AHMED ALI SALEM',
             'lastName' => 'ALSHERIF',
             'dateOfBirth' => '1988-04-12T00:00:00.000Z',
             'passportNo' => 'LY1234567',
-            'nationality' => 434,
+            // Their own number for Libya, from their country list.
+            'nationality' => 124,
             'gender' => 1,
             'fromDate' => '2026-12-01T00:00:00.000Z',
             'toDate' => '2026-12-15T00:00:00.000Z',
             'duration' => 15,
             'polcyZone' => '1',
-            'policyPlan' => '8',
+            'policyPlan' => '1018',
             'destination' => null,
         ], $this->created[0]);
 
-        // Asking again for the same trip reuses the draft (and the login).
+        // Asking again for the same trip reuses the draft (and the login and their lists).
         $this->price()->assertOk()->assertJsonPath('data.premium', '47.50');
-        $this->assertCount(2, $this->calls);
+        $this->assertCount(3, $this->calls);
     }
 
     public function test_issuing_takes_over_the_priced_draft(): void
@@ -148,25 +151,49 @@ class EuroAssistTest extends TestCase
         $this->assertSame('EA-DRAFT-2', Policy::query()->latest('id')->value('euroassist_policy_id'));
     }
 
-    public function test_several_travellers_go_as_a_group_with_their_relationship(): void
+    public function test_a_family_goes_as_a_family_policy_with_their_relationships(): void
     {
-        $mona = InsuredPerson::factory()->for($this->customer)->create([
-            'full_name' => 'Mona Khaled', 'surname' => 'Alsherif', 'gender' => 'female', 'nationality' => 'TN',
-            'birth_date' => '1990-03-22', 'passport_no' => 'TN7654321', 'relationship' => PersonRelationship::Spouse,
-        ]);
+        $mona = $this->person('Mona Khaled', 'female', PersonRelationship::Spouse, ['nationality' => 'TN', 'birth_date' => '1990-03-22', 'passport_no' => 'TN7654321']);
+        $sara = $this->person('Sara Ahmed', 'female', PersonRelationship::Child, ['birth_date' => '2015-06-01']);
+        $omar = $this->person('Omar Ahmed', 'male', PersonRelationship::Child, ['birth_date' => '2018-09-10']);
 
-        $this->price(['person_ids' => [$this->ahmed->id, $mona->id]])->assertOk()->assertJsonPath('data.travellers', 2);
+        $this->price(['person_ids' => [$this->ahmed->id, $mona->id, $sara->id, $omar->id]])->assertOk()->assertJsonPath('data.travellers', 4);
 
-        $this->assertSame(2, $this->created[0]['policyType']);
-        $this->assertSame([[
+        $this->assertSame(3, $this->created[0]['policyType']);
+        $this->assertSame([
             'firstName' => 'MONA KHALED',
             'lastName' => 'ALSHERIF',
             'dateOfBirth' => '1990-03-22T00:00:00.000Z',
             'passportNo' => 'TN7654321',
-            'nationality' => 788,
+            'nationality' => 218,
             'gender' => 2,
-            'relationship' => 1,
-        ]], $this->created[0]['members']);
+            'relationship' => 3,
+        ], $this->created[0]['members'][0]);
+        // Spouse 3, daughter 2, son 1: their list, not the guide's.
+        $this->assertSame([3, 2, 1], array_column($this->created[0]['members'], 'relationship'));
+    }
+
+    public function test_travellers_who_are_not_spouse_or_children_go_as_a_group(): void
+    {
+        $father = $this->person('Ali Salem', 'male', PersonRelationship::Parent, ['birth_date' => '1958-01-15']);
+        $mona = $this->person('Mona Khaled', 'female', PersonRelationship::Spouse);
+
+        $this->price(['person_ids' => [$this->ahmed->id, $mona->id, $father->id]])->assertOk();
+
+        // They have no "parent": a group policy, the spouse still named as such.
+        $this->assertSame(2, $this->created[0]['policyType']);
+        $this->assertSame([3, null], array_column($this->created[0]['members'], 'relationship'));
+    }
+
+    public function test_a_nationality_they_do_not_list_cannot_be_bought_online(): void
+    {
+        $this->ahmed->update(['nationality' => 'XK']);
+
+        $this->price()
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'لا يمكن إصدار تأمين السفر من التطبيق لجنسية Ahmed Ali Salem Alsherif. يرجى التواصل مع الفرع.');
+
+        $this->assertNotContains('POST /Policy/Create%20Policy', $this->calls);
     }
 
     public function test_names_must_be_in_english_letters(): void
@@ -345,13 +372,28 @@ class EuroAssistTest extends TestCase
     {
         $this->artisan('euroassist:check')
             ->expectsOutputToContain('Login: accepted')
-            ->expectsOutputToContain('Plans: 8 Standard, 9 Premium')
+            ->expectsOutputToContain('Plans: 1018 Demo')
+            ->expectsOutputToContain('Plan used: 1018 (Demo)')
             ->expectsOutputToContain('Zone schengen → 1 (Europe)')
             ->expectsOutputToContain('Zone worldwide → 3 (Worldwide)')
+            ->expectsOutputToContain('Members: spouse → 3 (Spouse), son → 1 (Son), daughter → 2 (Daughter), father → none, mother → none')
+            ->expectsOutputToContain('Nationalities: 5 of our 196 found in their list (LY → 124 Libya)')
+            ->expectsOutputToContain('Not found (these customers cannot buy online): DZ Algeria')
             ->expectsOutputToContain('All good.')
             ->assertSuccessful();
 
         $this->assertNotContains('POST /Policy/Create%20Policy', $this->calls);
+    }
+
+    public function test_check_command_says_which_plan_to_set(): void
+    {
+        config(['insurance.euroassist.plan' => 8]);
+
+        $this->artisan('euroassist:check --raw')
+            ->expectsOutputToContain("EUROASSIST_PLAN=8 is not one of the account's plans: set EUROASSIST_PLAN=1018 in .env.")
+            ->expectsOutputToContain('Libya in their countries: [{"id":124,"name":"Libya"}]')
+            ->expectsOutputToContain('Done, with 1 warning(s) above')
+            ->assertSuccessful();
     }
 
     public function test_check_command_creates_one_test_draft_on_request(): void
@@ -362,6 +404,7 @@ class EuroAssistTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame('TEST', $this->created[0]['firstName']);
+        $this->assertSame(124, $this->created[0]['nationality']);
         $this->assertSame(0, $this->callCount('PUT /Policy/Publish%20Policy/EA-DRAFT-1/true'));
     }
 
@@ -439,6 +482,21 @@ class EuroAssistTest extends TestCase
         return $this->actingAsUser($this->admin())->getJson("/api/v1/admin/policies/{$policyId}")->assertOk();
     }
 
+    /** A saved person of the customer: Ahmed's family unless the details say otherwise. */
+    private function person(string $name, string $gender, PersonRelationship $relationship, array $details = []): InsuredPerson
+    {
+        return InsuredPerson::factory()->for($this->customer)->create([
+            'full_name' => $name,
+            'surname' => 'Alsherif',
+            'gender' => $gender,
+            'nationality' => 'LY',
+            'birth_date' => '1985-01-01',
+            'passport_no' => 'LY'.random_int(1000000, 9999999),
+            'relationship' => $relationship,
+            ...$details,
+        ]);
+    }
+
     private function callCount(string $call): int
     {
         return count(array_filter($this->calls, fn (string $made) => $made === $call));
@@ -489,12 +547,16 @@ class EuroAssistTest extends TestCase
                     'message' => 'Authenticated !.. , Welcome to Our Api',
                     'expiresOn' => now()->addHours(2)->toIso8601ZuluString(),
                 ]),
+                // As the company's test account answers: their own country numbers, Son / Daughter / Spouse.
                 $path === '/Policy/getPloiciesLookUps' => Http::response([
                     'ploicyTypes' => [['id' => 1, 'name' => 'Single'], ['id' => 2, 'name' => 'Group'], ['id' => 3, 'name' => 'Family']],
-                    'plans' => [['id' => 8, 'name' => 'Standard'], ['id' => 9, 'name' => 'Premium']],
-                    'zones' => [['id' => 1, 'name' => 'Europe'], ['id' => 2, 'name' => 'Worldwide Excl USA/CA'], ['id' => 3, 'name' => 'Worldwide']],
-                    'countries' => [['id' => 434, 'name' => 'Libya'], ['id' => 724, 'name' => 'Spain'], ['id' => 818, 'name' => 'Egypt']],
-                    'relationships' => [['id' => 1, 'name' => 'Spouse'], ['id' => 2, 'name' => 'Child'], ['id' => 3, 'name' => 'Parent']],
+                    'plans' => [['id' => 1018, 'name' => 'Demo']],
+                    'zones' => [['id' => 1, 'name' => 'Europe'], ['id' => 2, 'name' => 'Worldwide excluding USA and Canada'], ['id' => 3, 'name' => 'Worldwide']],
+                    'countries' => [
+                        ['id' => 66, 'name' => 'Egypt'], ['id' => 124, 'name' => 'Libya'], ['id' => 199, 'name' => 'Spain'],
+                        ['id' => 218, 'name' => 'Tunisia'], ['id' => 230, 'name' => 'United Kingdom'], ['id' => 240, 'name' => 'Aruba'],
+                    ],
+                    'relationships' => [['id' => 1, 'name' => 'Son'], ['id' => 2, 'name' => 'Daughter'], ['id' => 3, 'name' => 'Spouse']],
                 ]),
                 $path === '/Policy/Create%20Policy' => $answer($this->createAnswer) ?? (function () use ($request) {
                     $this->created[] = $request->data();

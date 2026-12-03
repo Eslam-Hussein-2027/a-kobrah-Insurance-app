@@ -236,8 +236,9 @@ paid ──► ISSUING (regulator_status pending) ──POST /create──► AC
 ### Euro Assist — travel policies
 
 `EUROASSIST_MODE` links travel insurance to Euro Assist's travel policy system (the company's existing system;
-`php artisan euroassist:check` tests the account and lists the plans and zones; `--quote` also creates one draft for
-a test traveller and prints Euro Assist's whole answer, without publishing it):
+`php artisan euroassist:check` tests the account, lists the plans and zones and shows how our nationalities and
+relationships match theirs; `--raw` prints their lists as sent; `--quote` also creates one draft for a test traveller
+and prints Euro Assist's whole answer, without publishing it):
 
 | Mode | Price | Policy number and PDF |
 |------|-------|-----------------------|
@@ -254,9 +255,15 @@ paid → ISSUING (euroassist_status pending) → PUT /Policy/Publish Policy/{id}
 
 - `App\Services\Travel\EuroAssist\EuroAssistClient`: username + password → JWT cached until shortly before
   `expiresOn`, renewed once on a 401; never logged. Paths with spaces are encoded (`Create%20Policy`).
-- Our zones map to theirs in `config/insurance.php` (`EUROASSIST_ZONE_*`); one plan for all (`EUROASSIST_PLAN`).
-  Nationalities are sent as ISO 3166 numeric codes (`config/countries.php` → `numeric`); the destination is left
-  empty, so the certificate shows the zone. One traveller → single policy; more → group, the others as members.
+- Our zones map to theirs in `config/insurance.php` (`EUROASSIST_ZONE_*`); one plan for all (`EUROASSIST_PLAN`,
+  one of the account's plans). The destination is left empty, so the certificate shows the zone.
+- Their ids are their own, read from `GET /Policy/getPloiciesLookUps` (cached 12 h, `EUROASSIST_LOOKUPS_MINUTES`):
+  countries are numbered 1, 2, 3… (not ISO), so nationalities are matched by English name, or by other names in
+  `config/countries.php` → `other_names` (`EuroAssistLookups::countryId`); a nationality they do not list cannot be
+  bought online (422, the customer is sent to the branch). Relationships are matched by name (Son / Daughter /
+  Spouse in the live account; Spouse / Child / Parent in the guide).
+- One traveller → single policy (1). The account holder with their spouse and children → family (3), each member
+  with their relationship; anyone else (parents, friends, a trip without the holder) → group (2).
 - Names go as on the passport, in Latin capitals: with the link on, the person form only accepts English letters
   (`GET /persons/options` → `latin_names`), and older Arabic names are refused at the price step with a message.
 - Publishing is idempotent, so an unanswered attempt is simply retried. A policy paid after its start date gets a new

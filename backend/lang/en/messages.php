@@ -101,6 +101,7 @@ return [
         'latin_names' => 'Write the name in English letters, as in the passport.',
         'latin_names_required' => 'Write the name and surname in English letters, as in the passport, for: :names',
         'details_missing' => "Complete the traveller's details (gender, nationality and passport number) for: :names",
+        'nationality_not_listed' => 'Travel insurance cannot be issued online for the nationality of :names. Please contact the branch.',
         'issuing' => 'Paid. The policy is being issued by the travel policy system and will be valid within minutes.',
         'retry_started' => 'Issuing was tried again.',
         'not_issuing' => 'This policy is not being issued.',

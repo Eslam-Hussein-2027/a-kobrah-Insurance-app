@@ -173,12 +173,13 @@ class EuroAssistIssuer
             ]);
         }
 
-        $policy->loadMissing('travellers');
+        $policy->loadMissing('travellers.insuredPerson');
         $input = EuroAssistPolicyInput::make(
             $policy->travel_zone,
             (int) $policy->travel_days,
             CarbonImmutable::parse($policy->start_date->toDateString()),
             $policy->travellers->map(fn (PolicyTraveller $traveller) => EuroAssistTraveller::fromSnapshot($traveller))->values()->all(),
+            $this->client->lookups(),
         );
 
         $draft = $this->client->createDraft($input);

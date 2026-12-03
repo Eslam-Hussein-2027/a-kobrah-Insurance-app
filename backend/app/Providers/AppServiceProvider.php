@@ -53,6 +53,7 @@ class AppServiceProvider extends ServiceProvider
             cache: $app->make('cache.store'),
             timeoutSeconds: (int) config('insurance.euroassist.timeout_seconds'),
             policyPath: (string) config('insurance.euroassist.policy_path'),
+            lookupsMinutes: (int) config('insurance.euroassist.lookups_minutes', 720),
         ));
 
         // Sign-up and password-reset codes.

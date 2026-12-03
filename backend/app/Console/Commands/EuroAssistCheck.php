@@ -14,6 +14,7 @@ use App\Services\Travel\EuroAssistMode;
 use App\Support\Country;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use InvalidArgumentException;
 
 /**
  * Check of the link with Euro Assist: the username and password, the address, and the plans, zones and
@@ -23,11 +24,15 @@ use Illuminate\Console\Command;
 class EuroAssistCheck extends Command
 {
     protected $signature = 'euroassist:check
-        {--quote : Also create one DRAFT policy for a test traveller and show Euro Assist\'s answer (never published)}';
+        {--quote : Also create one DRAFT policy for a test traveller and show Euro Assist\'s answer (never published)}
+        {--raw : Also show the first items of their lists as they send them}';
 
     protected $description = 'Check the account and connection to Euro Assist (travel policies)';
 
     private const OTHER_HOSTS = ['https://travelpolicy-api.euro-assist.com', 'https://travelpolicy.euro-assist.com'];
+
+    /** Warnings found in the account's lists (wrong plan, unknown zone, Libya missing…). */
+    private int $problems = 0;
 
     public function handle(EuroAssistClient $client): int
     {
@@ -59,13 +64,21 @@ class EuroAssistCheck extends Command
             return self::FAILURE;
         }
 
+        if ($this->option('raw')) {
+            $this->showRaw($client);
+        }
+
         $this->showLookups($lookups);
 
-        if ($this->option('quote') && ! $this->quote($client)) {
+        if ($this->option('quote') && ! $this->quote($client, $lookups)) {
             return self::FAILURE;
         }
 
-        $this->info('All good.');
+        if ($this->problems > 0) {
+            $this->warn('Done, with '.$this->problems.' warning(s) above: fix them in .env, then run this again.');
+        } else {
+            $this->info('All good.');
+        }
 
         return self::SUCCESS;
     }
@@ -176,7 +189,7 @@ class EuroAssistCheck extends Command
             $candidate = $client->withAddress($client->baseUrl(), $path);
 
             try {
-                $lookups = $candidate->lookups();
+                $lookups = $candidate->lookups(fresh: true);
             } catch (EuroAssistException $exception) {
                 $this->line("  lookups at /{$path}: <comment>".$exception->type->value.'</comment> — '.$exception->getMessage());
 
@@ -210,7 +223,10 @@ class EuroAssistCheck extends Command
         $plan = (int) config('insurance.euroassist.plan');
 
         if ($lookups->plans !== [] && ! isset($lookups->plans[$plan])) {
-            $this->warn("  EUROASSIST_PLAN={$plan} is not one of the plans above.");
+            $this->problems++;
+            $this->warn("  EUROASSIST_PLAN={$plan} is not one of the account's plans".(count($lookups->plans) === 1
+                ? ': set EUROASSIST_PLAN='.array_key_first($lookups->plans).' in .env.'
+                : ': set one of them in .env (EUROASSIST_PLAN).'));
         } else {
             $this->line("  Plan used: {$plan}".(isset($lookups->plans[$plan]) ? ' ('.$lookups->plans[$plan].')' : ''));
         }
@@ -218,6 +234,7 @@ class EuroAssistCheck extends Command
         foreach (TravelZone::cases() as $zone) {
             $id = (int) (config('insurance.euroassist.zones')[$zone->value] ?? 0);
             $known = $lookups->zones === [] || isset($lookups->zones[$id]);
+            $this->problems += $known ? 0 : 1;
             $this->line(sprintf(
                 '  Zone %s → %d%s%s',
                 $zone->value,
@@ -227,23 +244,112 @@ class EuroAssistCheck extends Command
             ));
         }
 
-        if ($lookups->countries !== []) {
-            $missing = array_values(array_filter(Country::codes(), fn (string $code) => ! isset($lookups->countries[(int) Country::numeric($code)])));
-            $this->line('  Our nationalities they do not list: '.($missing === [] ? 'none' : count($missing).' ('.implode(', ', array_slice($missing, 0, 15)).')'));
+        $this->showMembers($lookups);
+        $this->showNationalities($lookups);
+    }
+
+    /** How the people travelling with the account holder are sent. */
+    private function showMembers(EuroAssistLookups $lookups): void
+    {
+        $members = [];
+
+        foreach (['spouse' => ['spouse', null], 'son' => ['child', 'male'], 'daughter' => ['child', 'female'], 'father' => ['parent', 'male'], 'mother' => ['parent', 'female']] as $label => [$relationship, $gender]) {
+            $id = $lookups->relationshipId($relationship, $gender);
+            $members[] = $label.' → '.($id === null ? 'none' : $id.' ('.$lookups->relationships[$id].')');
         }
+
+        $this->line('  Members: '.implode(', ', $members));
+        $this->line('  The account holder with spouse and children goes as a family policy; with anyone else (parents, friends) as a group.');
+    }
+
+    /** Our nationalities matched to their country list (by name: their ids are their own). */
+    private function showNationalities(EuroAssistLookups $lookups): void
+    {
+        if ($lookups->countries === []) {
+            return;
+        }
+
+        $found = [];
+        $missing = [];
+
+        foreach (Country::codes() as $code) {
+            $id = $lookups->countryId($code);
+            $id === null ? $missing[] = $code : $found[$code] = $id;
+        }
+
+        $default = (string) config('countries.default');
+        $this->line(sprintf(
+            '  Nationalities: %d of our %d found in their list (%s → %s)',
+            count($found),
+            count(Country::codes()),
+            $default,
+            isset($found[$default]) ? $found[$default].' '.$lookups->countries[$found[$default]] : 'not found',
+        ));
+
+        if (! isset($found[$default])) {
+            $this->problems++;
+        }
+
+        if ($missing === []) {
+            return;
+        }
+
+        $this->warn('  Not found (these customers cannot buy online): '.implode(', ', array_map(
+            fn (string $code) => $code.' '.__("countries.{$code}", [], 'en'),
+            $missing,
+        )));
+
+        $unused = array_values(array_diff_key($lookups->countries, array_flip($found)));
+        $this->line('  Their countries not matched to ours ('.count($unused).'): '.implode(', ', array_slice($unused, 0, 80)).(count($unused) > 80 ? ' …' : ''));
+    }
+
+    /** The first items of each list as they sent them, and the country entry for our default nationality. */
+    private function showRaw(EuroAssistClient $client): void
+    {
+        try {
+            $raw = $client->rawLookups();
+        } catch (EuroAssistException $exception) {
+            $this->line('  raw lists: <comment>'.$exception->type->value.'</comment> — '.$exception->getMessage());
+
+            return;
+        }
+
+        $json = fn (mixed $value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $this->line('Raw lists: keys '.$json(array_keys($raw)));
+
+        foreach ($raw as $key => $value) {
+            if (is_array($value) && array_is_list($value)) {
+                $this->line(sprintf('  %s (%d): %s', $key, count($value), $json(array_slice($value, 0, 3))));
+            } else {
+                $this->line(sprintf('  %s: %s', $key, mb_substr((string) $json($value), 0, 300)));
+            }
+        }
+
+        $name = mb_strtolower(__('countries.'.config('countries.default'), [], 'en'));
+        $entries = array_values(array_filter(
+            (array) EuroAssistDraft::pick($raw, ['countries']),
+            fn (mixed $item) => is_array($item) && str_contains(mb_strtolower((string) $json($item)), mb_substr($name, 0, 4)),
+        ));
+        $this->line('  '.ucfirst($name).' in their countries: '.($entries === [] ? 'none' : $json($entries)));
     }
 
     /** One draft for a made-up traveller: shows the premium, currency and fields Euro Assist sends back. */
-    private function quote(EuroAssistClient $client): bool
+    private function quote(EuroAssistClient $client, EuroAssistLookups $lookups): bool
     {
         if (! $this->confirm('Create ONE draft policy at Euro Assist for a test traveller? It is not published and nothing is owed.', true)) {
             return true;
         }
 
         $tomorrow = CarbonImmutable::parse(CarbonImmutable::now('Africa/Tripoli')->addDay()->toDateString());
-        $input = EuroAssistPolicyInput::make(TravelZone::Schengen, 7, $tomorrow, [
-            new EuroAssistTraveller('TEST', 'TRAVELLER', CarbonImmutable::parse('1990-01-01'), 'X1234567', 'male', (string) config('countries.default')),
-        ]);
+        try {
+            $input = EuroAssistPolicyInput::make(TravelZone::Schengen, 7, $tomorrow, [
+                new EuroAssistTraveller('TEST', 'TRAVELLER', CarbonImmutable::parse('1990-01-01'), 'X1234567', 'male', (string) config('countries.default')),
+            ], $lookups);
+        } catch (InvalidArgumentException $exception) {
+            $this->error('No test draft: '.$exception->getMessage());
+
+            return false;
+        }
 
         $this->line('Sent: '.json_encode($input->toArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 

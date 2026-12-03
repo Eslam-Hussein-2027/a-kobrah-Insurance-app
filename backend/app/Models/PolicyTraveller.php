@@ -33,4 +33,10 @@ class PolicyTraveller extends Model
     {
         return $this->belongsTo(Policy::class);
     }
+
+    /** The saved person this copy was taken from (gone if the customer deleted them). */
+    public function insuredPerson(): BelongsTo
+    {
+        return $this->belongsTo(InsuredPerson::class);
+    }
 }

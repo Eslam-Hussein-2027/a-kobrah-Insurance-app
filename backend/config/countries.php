@@ -209,8 +209,8 @@ return [
         'ZW',
     ],
 
-    // ISO 3166-1 numeric code of each country above (e.g. LY 434, EG 818): the ids travel partners such as
-    // Euro Assist use for nationalities and destinations.
+    // ISO 3166-1 numeric code of each country above (e.g. LY 434, EG 818). Partners that send these codes in
+    // their country lists are matched by them.
     'numeric' => [
         'LY' => 434, 'EG' => 818, 'TN' => 788, 'DZ' => 12, 'MA' => 504, 'SD' => 729, 'MR' => 478, 'SA' => 682,
         'AE' => 784, 'QA' => 634, 'KW' => 414, 'BH' => 48, 'OM' => 512, 'YE' => 887, 'IQ' => 368, 'SY' => 760,
@@ -237,6 +237,50 @@ return [
         'TH' => 764, 'TL' => 626, 'TG' => 768, 'TO' => 776, 'TT' => 780, 'TR' => 792, 'TM' => 795, 'TV' => 798,
         'UG' => 800, 'UA' => 804, 'GB' => 826, 'US' => 840, 'UY' => 858, 'UZ' => 860, 'VU' => 548, 'VA' => 336,
         'VE' => 862, 'VN' => 704, 'ZM' => 894, 'ZW' => 716,
+    ],
+
+    // Other English names partners use for some countries (official, older or short names), to match their
+    // country lists by name: Euro Assist numbers countries its own way (Libya is not 434 there).
+    'other_names' => [
+        'LY' => ['Libyan Arab Jamahiriya', 'State of Libya'],
+        'EG' => ['Arab Republic of Egypt'],
+        'SA' => ['Kingdom of Saudi Arabia', 'KSA'],
+        'AE' => ['UAE', 'Emirates'],
+        'SY' => ['Syrian Arab Republic'],
+        'PS' => ['Palestinian Territory', 'Palestinian Territories', 'Occupied Palestinian Territory', 'State of Palestine'],
+        'YE' => ['Republic of Yemen'],
+        'CN' => ["People's Republic of China"],
+        'TW' => ['Taiwan, Province of China', 'Republic of China'],
+        'IR' => ['Islamic Republic of Iran'],
+        'RU' => ['Russian Federation'],
+        'KR' => ['Republic of Korea', 'Korea (South)', 'Korea'],
+        'KP' => ["Democratic People's Republic of Korea", 'Korea (North)', 'DPRK'],
+        'VN' => ['Viet Nam'],
+        'LA' => ["Lao People's Democratic Republic", 'Lao PDR', 'Lao'],
+        'MD' => ['Republic of Moldova'],
+        'TZ' => ['United Republic of Tanzania'],
+        'BO' => ['Plurinational State of Bolivia'],
+        'VE' => ['Bolivarian Republic of Venezuela'],
+        'CZ' => ['Czech Republic'],
+        'SK' => ['Slovak Republic'],
+        'KG' => ['Kyrgyz Republic'],
+        'CI' => ['Ivory Coast'],
+        'CV' => ['Cabo Verde'],
+        'SZ' => ['Swaziland', 'Kingdom of Eswatini'],
+        'MK' => ['Macedonia', 'Former Yugoslav Republic of Macedonia', 'Republic of North Macedonia'],
+        'MM' => ['Burma'],
+        'CD' => ['Democratic Republic of the Congo', 'Congo (Kinshasa)', 'Congo, Democratic Republic'],
+        'CG' => ['Republic of the Congo', 'Congo (Brazzaville)', 'Congo, Republic'],
+        'FM' => ['Federated States of Micronesia'],
+        'BN' => ['Brunei Darussalam'],
+        'VA' => ['Holy See (Vatican City State)', 'Holy See', 'Vatican'],
+        'TL' => ['East Timor'],
+        'TR' => ['Turkey'],
+        'US' => ['United States of America', 'USA'],
+        'GB' => ['United Kingdom of Great Britain and Northern Ireland', 'Great Britain', 'UK'],
+        'NL' => ['Holland'],
+        'XK' => ['Republic of Kosovo'],
+        'GM' => ['Republic of the Gambia'],
     ],
 
     // Preselected nationality.

@@ -24,7 +24,7 @@ final readonly class EuroAssistTraveller
         public ?string $gender,
         /** ISO 3166-1 alpha-2 */
         public ?string $nationality,
-        /** Our PersonRelationship value, for the members of a group policy. */
+        /** Our PersonRelationship value (to the account holder): decides family or group, and the members' relationship. */
         public ?string $relationship = null,
     ) {}
 
@@ -61,6 +61,7 @@ final readonly class EuroAssistTraveller
             passportNo: trim($traveller->passport_no),
             gender: $traveller->gender,
             nationality: $traveller->nationality,
+            relationship: $traveller->insuredPerson?->relationship?->value,
         );
     }
 
