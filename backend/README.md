@@ -264,6 +264,10 @@ paid → ISSUING (euroassist_status pending) → PUT /Policy/Publish Policy/{id}
   matched first; otherwise the English name or other names in `config/countries.php` → `other_names`
   (`EuroAssistLookups::countryId`). A nationality they do not list (Kosovo) cannot be bought online (422, the
   customer is sent to the branch).
+- Price calculator (`POST /travel/estimate`: zone, days, `birth_dates[]`; `GET /travel/options` → `price_by_age`):
+  our table per traveller, or with the link on Euro Assist's price for each age, asked with a single-policy draft
+  for a stand-in traveller (PRICE ESTIMATE, never published). The price for a zone, trip length and age is cached
+  12 h (`EUROASSIST_ESTIMATE_MINUTES`) and shared by all customers, so drafts are rare.
 - Their price list decides which trips have a price: "Price Not Found …" (zone, plan, trip length, age) tells the
   customer to contact the branch. `euroassist:check --quote` then tries other zones, lengths and ages until one is
   priced (refused tries create nothing). Relationships are matched by name (Son / Daughter /

@@ -540,5 +540,12 @@
   "@latinNameRequiredFor": {"placeholders": {"names": {"type": "String"}}},
   "editDetails": "تعديل البيانات",
   "priceFromTravelSystem": "السعر من منظومة تأمين السفر، ويُحسب حسب عمر كل مسافر.",
-  "calculatingPrice": "جارٍ حساب السعر…"
+  "calculatingPrice": "جارٍ حساب السعر…",
+  "travellersBirthDates": "تاريخ ميلاد كل مسافر",
+  "travellerNumber": "المسافر {number}",
+  "@travellerNumber": {"placeholders": {"number": {"type": "int"}}},
+  "ageInYears": "{count, plural, =0{أقل من سنة} =1{سنة واحدة} =2{سنتان} few{{count} سنوات} other{{count} سنة}}",
+  "@ageInYears": {"placeholders": {"count": {"type": "int"}}},
+  "addTraveller": "إضافة مسافر",
+  "removeTraveller": "حذف المسافر"
 }

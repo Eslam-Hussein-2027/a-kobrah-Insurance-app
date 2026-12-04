@@ -11,6 +11,7 @@ use App\Services\Travel\EuroAssist\EuroAssistClient;
 use App\Services\Travel\EuroAssist\EuroAssistDraft;
 use App\Services\Travel\EuroAssist\EuroAssistErrorType;
 use App\Services\Travel\EuroAssist\EuroAssistException;
+use App\Services\Travel\EuroAssist\EuroAssistLookups;
 use App\Services\Travel\EuroAssist\EuroAssistNationalityNotListed;
 use App\Services\Travel\EuroAssist\EuroAssistPolicyInput;
 use App\Services\Travel\EuroAssist\EuroAssistTraveller;
@@ -67,6 +68,80 @@ class TravelPricing
         $input = $this->input($customer, $zone, $days, $start, $travellers);
 
         return TravelPrice::fromDraft($quote, $this->draft($customer, $input, $forIssue));
+    }
+
+    /**
+     * The price calculator, before any traveller is saved: each traveller's price by age (from tomorrow).
+     *
+     * With Euro Assist on, their price list is asked through a draft for a stand-in traveller of that age
+     * (single policy; it is never published). The price for a zone, trip length and age is kept and shared
+     * by all customers, so drafts are rarely created. A family or group priced at issue may differ a little.
+     *
+     * @param  list<CarbonImmutable>  $birthDates
+     *
+     * @throws BusinessRuleException
+     */
+    public function estimate(TravelZone $zone, int $days, array $birthDates): TravelEstimate
+    {
+        $quote = $this->tariff->quote($zone, $days, count($birthDates));
+        $start = CarbonImmutable::parse(CarbonImmutable::now('Africa/Tripoli')->addDay()->toDateString());
+        $source = EuroAssistMode::current()->pricesAtProvider() ? TravelPrice::SOURCE_EUROASSIST : TravelPrice::SOURCE_TARIFF;
+        $lookups = null;
+        $travellers = [];
+
+        foreach ($birthDates as $birthDate) {
+            $age = (int) $birthDate->diffInYears($start);
+
+            $travellers[] = [
+                'age' => $age,
+                'premium' => $source === TravelPrice::SOURCE_TARIFF
+                    ? (string) $quote->rate->price
+                    : $this->agePrice($zone, $days, $start, $birthDate, $age, $lookups),
+            ];
+        }
+
+        return new TravelEstimate($zone, $days, $travellers, $quote->currency, $source);
+    }
+
+    /**
+     * Euro Assist's price for one traveller of this age: kept, or asked with a draft for a stand-in.
+     *
+     * @throws BusinessRuleException
+     */
+    private function agePrice(TravelZone $zone, int $days, CarbonImmutable $start, CarbonImmutable $birthDate, int $age, ?EuroAssistLookups &$lookups): string
+    {
+        $key = 'euroassist:estimate:'.substr(hash('sha256', (string) json_encode([
+            config('insurance.euroassist.base_url'),
+            config('insurance.euroassist.plan'),
+            config('insurance.euroassist.zones')[$zone->value] ?? null,
+            $days,
+            $age,
+        ])), 0, 24);
+        $cached = $this->cache->get($key);
+
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        $context = ['estimate' => ['zone' => $zone->value, 'days' => $days, 'age' => $age]];
+
+        try {
+            $lookups ??= $this->euroAssist->lookups();
+            $draft = $this->euroAssist->createDraft(EuroAssistPolicyInput::make($zone, $days, $start, [
+                new EuroAssistTraveller('PRICE', 'ESTIMATE', $birthDate, 'X0000000', 'male', (string) config('countries.default')),
+            ], $lookups));
+        } catch (EuroAssistException $exception) {
+            throw self::forCustomer($exception, $context);
+        } catch (InvalidArgumentException $exception) {
+            Log::error('Euro Assist: price estimate cannot be sent', [...$context, 'reason' => $exception->getMessage()]);
+
+            throw new BusinessRuleException(__('messages.euroassist.unavailable'), 503);
+        }
+
+        Log::info('Euro Assist: draft created for a price estimate', [...$context, 'euroassist_policy_id' => $draft->id, 'premium' => $draft->premium]);
+        $this->cache->put($key, $draft->premium, now()->addMinutes(max(1, (int) config('insurance.euroassist.estimate_minutes'))));
+
+        return $draft->premium;
     }
 
     /**

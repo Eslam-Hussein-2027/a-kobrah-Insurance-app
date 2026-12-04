@@ -13,6 +13,19 @@ class TravelRepository {
 
   Future<TravelOptions> options() async => TravelOptions.fromJson((await _api.get('/travel/options'))['data'] as Json);
 
+  /// The calculator: each traveller's price by date of birth (the travel partner's when it is linked).
+  Future<TravelEstimate> estimate({required String zone, required int days, required List<DateTime> birthDates}) async {
+    final body = await _api.post(
+      '/travel/estimate',
+      data: {
+        'zone': zone,
+        'days': days,
+        'birth_dates': [for (final date in birthDates) isoDate(date)],
+      },
+    );
+    return TravelEstimate.fromJson(body['data'] as Json);
+  }
+
   /// The price for these travellers and dates (the travel partner's when it is linked).
   Future<TravelPrice> price(TravelSelection selection) async =>
       TravelPrice.fromJson((await _api.post('/travel/price', data: _trip(selection)))['data'] as Json);

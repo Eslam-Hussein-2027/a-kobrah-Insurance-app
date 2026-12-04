@@ -102,6 +102,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::get('travel/options', [TravelController::class, 'options'])->name('travel.options');
                 Route::post('quotes/travel', [TravelController::class, 'quote'])->name('quotes.travel');
                 // May create a draft at Euro Assist: limited per customer.
+                Route::post('travel/estimate', [TravelController::class, 'estimate'])->middleware('throttle:travel-price')->name('travel.estimate');
                 Route::post('travel/price', [TravelController::class, 'price'])->middleware('throttle:travel-price')->name('travel.price');
                 Route::post('policies/travel', [TravelController::class, 'store'])->middleware('throttle:travel-price')->name('policies.travel.store');
             });

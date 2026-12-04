@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Policy\StoreTravelPolicyRequest;
+use App\Http\Requests\Quote\TravelEstimateRequest;
 use App\Http\Requests\Quote\TravelQuoteRequest;
 use App\Http\Resources\PolicyResource;
 use App\Http\Responses\ApiResponse;
 use App\Services\Policy\PolicyService;
 use App\Services\Pricing\TravelQuoteService;
+use App\Services\Travel\EuroAssistMode;
 use App\Services\Travel\TravelPricing;
 use Illuminate\Http\JsonResponse;
 
@@ -24,6 +26,8 @@ class TravelController extends Controller
             'max_travellers' => (int) config('insurance.travel.max_travellers'),
             'max_start_days_ahead' => (int) config('insurance.policy.max_start_days_ahead'),
             'currency' => config('insurance.currency'),
+            // Euro Assist prices each traveller by age: the calculator asks for dates of birth.
+            'price_by_age' => EuroAssistMode::current()->pricesAtProvider(),
         ]);
     }
 
@@ -33,6 +37,12 @@ class TravelController extends Controller
         $quote = $this->quotes->quote($request->zone(), (int) $request->validated('days'), (int) $request->validated('travellers'));
 
         return ApiResponse::success($quote->toArray());
+    }
+
+    /** The price calculator: each traveller's price by date of birth (Euro Assist's when linked) and the total. */
+    public function estimate(TravelEstimateRequest $request, TravelPricing $pricing): JsonResponse
+    {
+        return ApiResponse::success($pricing->estimate($request->zone(), (int) $request->validated('days'), $request->birthDates())->toArray());
     }
 
     /**

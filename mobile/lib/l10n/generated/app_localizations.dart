@@ -2179,6 +2179,36 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'جارٍ حساب السعر…'**
   String get calculatingPrice;
+
+  /// No description provided for @travellersBirthDates.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ ميلاد كل مسافر'**
+  String get travellersBirthDates;
+
+  /// No description provided for @travellerNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'المسافر {number}'**
+  String travellerNumber(int number);
+
+  /// No description provided for @ageInYears.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{أقل من سنة} =1{سنة واحدة} =2{سنتان} few{{count} سنوات} other{{count} سنة}}'**
+  String ageInYears(int count);
+
+  /// No description provided for @addTraveller.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة مسافر'**
+  String get addTraveller;
+
+  /// No description provided for @removeTraveller.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف المسافر'**
+  String get removeTraveller;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

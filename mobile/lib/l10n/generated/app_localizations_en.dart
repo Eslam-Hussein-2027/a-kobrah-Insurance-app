@@ -1145,4 +1145,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calculatingPrice => 'Calculating the price…';
+
+  @override
+  String get travellersBirthDates => 'Each traveller\'s date of birth';
+
+  @override
+  String travellerNumber(int number) {
+    return 'Traveller $number';
+  }
+
+  @override
+  String ageInYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count years',
+      one: '1 year',
+      zero: 'Under 1 year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addTraveller => 'Add a traveller';
+
+  @override
+  String get removeTraveller => 'Remove traveller';
 }

@@ -239,6 +239,7 @@ return [
         'full_name' => 'الاسم الكامل',
         'relationship' => 'صلة القرابة',
         'birth_date' => 'تاريخ الميلاد',
+        'birth_dates.*' => 'تاريخ الميلاد',
         'passport_no' => 'رقم جواز السفر',
         'manufacture_year' => 'سنة الصنع',
         'product' => 'المنتج',

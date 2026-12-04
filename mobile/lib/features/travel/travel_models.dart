@@ -34,17 +34,26 @@ class TravelZone {
 }
 
 class TravelOptions {
-  const TravelOptions({required this.zones, required this.maxTravellers, required this.maxStartDaysAhead});
+  const TravelOptions({
+    required this.zones,
+    required this.maxTravellers,
+    required this.maxStartDaysAhead,
+    this.priceByAge = false,
+  });
 
   factory TravelOptions.fromJson(Map<String, dynamic> json) => TravelOptions(
     zones: (json['zones'] as List).cast<Map<String, dynamic>>().map(TravelZone.fromJson).toList(),
     maxTravellers: (json['max_travellers'] as num).toInt(),
     maxStartDaysAhead: (json['max_start_days_ahead'] as num).toInt(),
+    priceByAge: json['price_by_age'] == true,
   );
 
   final List<TravelZone> zones;
   final int maxTravellers;
   final int maxStartDaysAhead;
+
+  /// The travel policy system prices each traveller by age: the calculator asks for dates of birth.
+  final bool priceByAge;
 
   TravelZone? zone(String value) => zones.where((z) => z.value == value).firstOrNull;
 }
@@ -91,6 +100,25 @@ class TravelPrice {
   final String? pricePerTraveller;
 
   /// Calculated by the travel policy system (Euro Assist).
+  final bool fromPartner;
+}
+
+/// The calculator's answer (POST /travel/estimate): each traveller's price by age and the total.
+class TravelEstimate {
+  const TravelEstimate({required this.premium, required this.travellers, this.fromPartner = false});
+
+  factory TravelEstimate.fromJson(Map<String, dynamic> json) => TravelEstimate(
+    premium: json['premium'].toString(),
+    travellers: [
+      for (final traveller in (json['travellers'] as List).cast<Map<String, dynamic>>())
+        (age: (traveller['age'] as num).toInt(), premium: traveller['premium'].toString()),
+    ],
+    fromPartner: json['source'] == 'euroassist',
+  );
+
+  /// As the API writes it ("25.00", "47.500").
+  final String premium;
+  final List<({int age, String premium})> travellers;
   final bool fromPartner;
 }
 

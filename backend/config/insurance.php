@@ -188,6 +188,8 @@ return [
         ],
         // A price (draft) is reused for the same customer, travellers and dates for this long.
         'quote_minutes' => (int) env('EUROASSIST_QUOTE_MINUTES', 120),
+        // The price calculator's price for a zone, trip length and age is kept this long (shared by all customers).
+        'estimate_minutes' => (int) env('EUROASSIST_ESTIMATE_MINUTES', 720),
         // Their lists (countries, relationships, plans) are read again after this long.
         'lookups_minutes' => (int) env('EUROASSIST_LOOKUPS_MINUTES', 720),
     ],

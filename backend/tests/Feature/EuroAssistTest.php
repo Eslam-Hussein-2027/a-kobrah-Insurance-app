@@ -203,6 +203,83 @@ class EuroAssistTest extends TestCase
         $this->assertNotContains('POST /Policy/Create%20Policy', $this->calls);
     }
 
+    // ------------------------------------------------------------------ Price calculator (by date of birth)
+
+    public function test_the_calculator_asks_for_dates_of_birth_only_when_euro_assist_prices(): void
+    {
+        $this->actingAsUser($this->customer)->getJson('/api/v1/travel/options')->assertJsonPath('data.price_by_age', true);
+
+        config(['insurance.euroassist.mode' => 'off']);
+        $this->getJson('/api/v1/travel/options')->assertJsonPath('data.price_by_age', false);
+
+        // Our table: the same price for every age.
+        $this->estimate(['2001-06-01', '1986-03-10'])
+            ->assertOk()
+            ->assertJsonPath('data.source', 'tariff')
+            ->assertJsonPath('data.travellers', [['age' => 25, 'premium' => '85.00'], ['age' => 40, 'premium' => '85.00']])
+            ->assertJsonPath('data.premium', '170.00');
+        $this->assertSame([], $this->calls);
+    }
+
+    public function test_the_calculator_shows_euro_assists_price_for_each_age(): void
+    {
+        // Their price list: 10 under 30, 15 from 30.
+        $this->createAnswer = fn (Request $request) => Http::response([
+            'policyId' => 7000 + count($this->calls),
+            'total' => str_starts_with($request->data()['dateOfBirth'], '2001') ? 10 : 15,
+        ]);
+
+        $this->estimate(['2001-06-01', '1986-03-10'])
+            ->assertOk()
+            ->assertJsonPath('data.source', 'euroassist')
+            ->assertJsonPath('data.travellers', [['age' => 25, 'premium' => '10.00'], ['age' => 40, 'premium' => '15.00']])
+            ->assertJsonPath('data.premium', '25.00');
+
+        // A stand-in traveller of that age, on a single policy from tomorrow; never published.
+        $sent = array_values(array_filter($this->calls, fn (string $call) => $call === 'POST /Policy/Create%20Policy'));
+        $this->assertCount(2, $sent);
+        $this->assertSame(0, $this->callCount('PUT /Policy/Publish%20Policy/7003/true'));
+
+        // Same ages, other customers and dates of birth: their price is reused, no new draft.
+        $this->actingAsUser($this->customer())->postJson('/api/v1/travel/estimate', [
+            'zone' => 'schengen', 'days' => 15, 'birth_dates' => ['2001-01-20', '1986-11-01', '2001-03-03'],
+        ])->assertOk()->assertJsonPath('data.premium', '35.00');
+        $this->assertSame(2, $this->callCount('POST /Policy/Create%20Policy'));
+    }
+
+    public function test_the_calculator_sends_a_stand_in_traveller(): void
+    {
+        $this->estimate(['2001-06-01'])->assertOk()->assertJsonPath('data.premium', '47.50');
+
+        $this->assertSame([
+            'policyType' => 1,
+            'firstName' => 'PRICE',
+            'lastName' => 'ESTIMATE',
+            'dateOfBirth' => '2001-06-01T00:00:00.000Z',
+            'passportNo' => 'X0000000',
+            'nationality' => 124,
+            'gender' => 1,
+            'fromDate' => '2026-11-25T00:00:00.000Z',
+            'toDate' => '2026-12-09T00:00:00.000Z',
+            'duration' => 15,
+            'polcyZone' => '1',
+            'policyPlan' => '1018',
+            'destination' => null,
+        ], $this->created[0]);
+    }
+
+    public function test_the_calculator_says_when_their_price_list_has_no_price(): void
+    {
+        $this->createAnswer = $this->noPrice();
+
+        $this->estimate(['2001-06-01'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'لا يوجد سعر لهذه الرحلة في منظومة تأمين السفر (حسب المنطقة أو مدة الرحلة أو عمر المسافر). يرجى التواصل مع الفرع.');
+
+        $errors = $this->estimate(['2030-01-01'])->assertUnprocessable()->json('errors');
+        $this->assertStringContainsString('تاريخ الميلاد', $errors['birth_dates.0'][0]);
+    }
+
     public function test_names_must_be_in_english_letters(): void
     {
         $this->ahmed->update(['full_name' => 'أحمد علي سالم', 'surname' => 'الشريف']);
@@ -540,6 +617,14 @@ class EuroAssistTest extends TestCase
     private function price(array $overrides = []): TestResponse
     {
         return $this->actingAsUser($this->customer)->postJson('/api/v1/travel/price', $this->trip($overrides));
+    }
+
+    /** @param  list<string>  $birthDates */
+    private function estimate(array $birthDates, string $zone = 'schengen', int $days = 15): TestResponse
+    {
+        return $this->actingAsUser($this->customer)->postJson('/api/v1/travel/estimate', [
+            'zone' => $zone, 'days' => $days, 'birth_dates' => $birthDates,
+        ]);
     }
 
     private function buy(array $overrides = []): TestResponse

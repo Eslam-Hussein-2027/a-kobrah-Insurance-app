@@ -1151,4 +1151,32 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get calculatingPrice => 'جارٍ حساب السعر…';
+
+  @override
+  String get travellersBirthDates => 'تاريخ ميلاد كل مسافر';
+
+  @override
+  String travellerNumber(int number) {
+    return 'المسافر $number';
+  }
+
+  @override
+  String ageInYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سنة',
+      few: '$count سنوات',
+      two: 'سنتان',
+      one: 'سنة واحدة',
+      zero: 'أقل من سنة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addTraveller => 'إضافة مسافر';
+
+  @override
+  String get removeTraveller => 'حذف المسافر';
 }

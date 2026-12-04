@@ -347,5 +347,10 @@
   "latinNameRequiredFor": "Write the name and surname in English letters, as in the passport, for: {names}",
   "editDetails": "Edit details",
   "priceFromTravelSystem": "Price from the travel policy system, based on each traveller's age.",
-  "calculatingPrice": "Calculating the price…"
+  "calculatingPrice": "Calculating the price…",
+  "travellersBirthDates": "Each traveller's date of birth",
+  "travellerNumber": "Traveller {number}",
+  "ageInYears": "{count, plural, =0{Under 1 year} =1{1 year} other{{count} years}}",
+  "addTraveller": "Add a traveller",
+  "removeTraveller": "Remove traveller"
 }
