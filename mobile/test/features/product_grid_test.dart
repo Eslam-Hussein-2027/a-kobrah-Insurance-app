@@ -30,7 +30,7 @@ void main() {
               child: ProductGrid(
                 products: [
                   _product('motor', 'التأمين الإجباري', 'car'),
-                  _product('marine_cargo', 'التأمين البحري', 'ship'),
+                  _product('travel', 'تأمين السفر', 'luggage'),
                   _product('other', 'تأمين آخر', 'card'),
                   _product('fourth', 'منتج رابع', 'card'),
                 ],
@@ -61,8 +61,8 @@ void main() {
     expect(fourth.top, greaterThan(first.bottom)); // next row
     expect(fourth.center.dx, closeTo(411 / 2, 0.5)); // a short last row is centred
 
-    await tester.tap(find.text('التأمين البحري'));
+    await tester.tap(find.text('تأمين السفر'));
     await tester.pumpAndSettle();
-    expect(find.text('page marine_cargo'), findsOneWidget);
+    expect(find.text('page travel'), findsOneWidget);
   });
 }

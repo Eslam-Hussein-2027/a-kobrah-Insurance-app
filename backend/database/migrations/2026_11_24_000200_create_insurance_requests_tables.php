@@ -8,7 +8,7 @@ return new class extends Migration
 {
     /**
      * Requests for products that staff price and issue manually
-     * (orange card, foreign workers, medical liability, marine cargo).
+     * (orange card, foreign workers, medical liability).
      */
     public function up(): void
     {

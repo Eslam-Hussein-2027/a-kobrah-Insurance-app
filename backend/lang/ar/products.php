@@ -53,16 +53,6 @@ return [
         ],
     ],
 
-    'marine_cargo' => [
-        'title' => 'التأمين البحري للبضائع',
-        'description' => 'تأمين البضائع المستوردة والمصدّرة أثناء الشحن.',
-        'covers' => [
-            'الهلاك الكلي أو الجزئي للبضاعة',
-            'أضرار التحميل والتفريغ',
-            'من ميناء الشحن حتى مخازنك',
-        ],
-    ],
-
     'fields' => [
         'vehicle' => 'المركبة',
         'destination_country' => 'دولة الوجهة',
@@ -74,11 +64,6 @@ return [
         'specialty' => 'التخصص',
         'workplace' => 'جهة العمل',
         'coverage_limit' => 'حد التغطية المطلوب (د.ل)',
-        'cargo_type' => 'نوع البضاعة',
-        'origin_port' => 'ميناء الشحن',
-        'destination_port' => 'ميناء الوصول',
-        'cargo_value' => 'قيمة البضاعة (د.ل)',
-        'shipping_date' => 'تاريخ الشحن',
     ],
 
     'documents' => [
@@ -88,8 +73,6 @@ return [
         'worker_passport' => 'صورة جواز سفر العامل',
         'employer_documents' => 'بيانات صاحب العمل أو الكفيل',
         'practice_license' => 'ترخيص مزاولة المهنة',
-        'commercial_invoice' => 'الفاتورة التجارية',
-        'bill_of_lading' => 'بوليصة الشحن',
     ],
 
 ];

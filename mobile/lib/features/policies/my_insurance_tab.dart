@@ -26,13 +26,17 @@ final insuranceFilterProvider = NotifierProvider<InsuranceFilterController, Insu
 );
 
 /// "My insurance": every policy (motor + travel) and the requests sent to the company.
+/// The requests filter shows only while a product is handled by request (none is offered today).
 class MyInsuranceTab extends ConsumerWidget {
   const MyInsuranceTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final filter = ref.watch(insuranceFilterProvider);
+    final products = ref.watch(productsProvider).asData?.value ?? const [];
+    final offersRequests = products.any((p) => !p.isInstant);
+    final selected = ref.watch(insuranceFilterProvider);
+    final filter = !offersRequests && selected == InsuranceFilter.requests ? InsuranceFilter.all : selected;
 
     return SafeArea(
       child: Column(
@@ -49,7 +53,7 @@ class MyInsuranceTab extends ConsumerWidget {
                   options: [
                     (InsuranceFilter.all, l10n.filterAllPolicies),
                     (InsuranceFilter.active, l10n.filterActive),
-                    (InsuranceFilter.requests, l10n.filterRequests),
+                    if (offersRequests) (InsuranceFilter.requests, l10n.filterRequests),
                   ],
                   selected: filter,
                   onSelected: ref.read(insuranceFilterProvider.notifier).select,

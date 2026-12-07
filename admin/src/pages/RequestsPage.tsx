@@ -21,7 +21,6 @@ const PRODUCTS = [
   { value: 'orange_card', label: 'البطاقة البرتقالية' },
   { value: 'foreign_workers', label: 'العمالة الوافدة' },
   { value: 'medical_liability', label: 'المسؤولية الطبية' },
-  { value: 'marine_cargo', label: 'التأمين البحري' },
 ];
 
 /** Requests for products that staff price and issue manually. */

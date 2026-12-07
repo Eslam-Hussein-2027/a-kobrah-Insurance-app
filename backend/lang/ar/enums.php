@@ -84,7 +84,6 @@ return [
         'orange_card' => 'البطاقة البرتقالية',
         'foreign_workers' => 'العمالة الوافدة',
         'medical_liability' => 'المسؤولية الطبية',
-        'marine_cargo' => 'التأمين البحري',
     ],
 
     'gender' => [

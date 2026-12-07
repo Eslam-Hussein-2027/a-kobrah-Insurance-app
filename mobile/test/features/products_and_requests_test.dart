@@ -68,13 +68,13 @@ void main() {
     final request = InsuranceRequest.fromJson({
       'id': 4,
       'request_no': 'REQ-2026-000042',
-      'product': {'value': 'marine_cargo', 'label': 'التأمين البحري'},
+      'product': {'value': 'medical_liability', 'label': 'المسؤولية الطبية'},
       'kind': {'value': 'quote', 'label': 'طلب عرض سعر'},
       'status': {'value': 'QUOTED', 'label': 'وصل عرض السعر'},
       'details': [
-        {'key': 'cargo_type', 'label': 'نوع البضاعة', 'value': 'مواد غذائية'},
-        {'key': 'destination_port', 'label': 'ميناء الوصول', 'value': 'ميناء بنغازي'},
-        {'key': 'cargo_value', 'label': 'قيمة البضاعة', 'value': '250000'},
+        {'key': 'specialty', 'label': 'التخصص', 'value': 'طب الأسنان'},
+        {'key': 'workplace', 'label': 'جهة العمل', 'value': 'عيادة خاصة - بنغازي'},
+        {'key': 'coverage_limit', 'label': 'حد التغطية المطلوب', 'value': '500000'},
       ],
       'notes': null,
       'staff_reply': 'السعر شامل الضريبة.',
@@ -83,16 +83,16 @@ void main() {
       'replied_at': '2026-11-24T12:00:00+00:00',
       'can_cancel': true,
       'documents': [
-        {'id': 1, 'key': 'commercial_invoice', 'label': 'الفاتورة التجارية', 'name': 'invoice.pdf'},
+        {'id': 1, 'key': 'practice_license', 'label': 'ترخيص مزاولة المهنة', 'name': 'license.pdf'},
       ],
       'created_at': '2026-11-24T10:00:00+00:00',
     });
 
     expect(request.kind, RequestKind.quote);
     expect(request.status, RequestStatus.quoted);
-    expect(request.summary, 'مواد غذائية · ميناء بنغازي');
+    expect(request.summary, 'طب الأسنان · عيادة خاصة - بنغازي');
     expect(request.quotedAmount, '1850.00');
-    expect(request.documents.single.name, 'invoice.pdf');
+    expect(request.documents.single.name, 'license.pdf');
   });
 
   test('Person: passport details, full name with surname, no passport no travel', () {

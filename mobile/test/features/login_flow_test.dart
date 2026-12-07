@@ -133,12 +133,12 @@ class FakeCatalogRepository extends CatalogRepository {
       fields: [],
     ),
     Product(
-      code: 'marine_cargo',
-      name: 'التأمين البحري',
-      title: 'التأمين البحري للبضائع',
+      code: 'travel',
+      name: 'تأمين السفر',
+      title: 'تأمين السفر',
       description: '',
-      issuance: Issuance.request,
-      icon: 'ship',
+      issuance: Issuance.instant,
+      icon: 'luggage',
       covers: [],
       documents: [],
       fields: [],
@@ -213,7 +213,7 @@ void main() {
     expect(find.text('Toyota Corolla 2019 · 5-123456'), findsOneWidget);
     // Product cards: picture and name only.
     expect(find.text('التأمين الإجباري'), findsOneWidget);
-    expect(find.text('التأمين البحري'), findsOneWidget);
+    expect(find.text('تأمين السفر'), findsOneWidget);
   });
 
   testWidgets('bottom bar has four tabs and opens "My account"', (tester) async {

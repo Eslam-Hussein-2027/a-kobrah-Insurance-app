@@ -13,24 +13,40 @@ class CatalogTest extends TestCase
     {
         $this->getJson('/api/v1/products')
             ->assertOk()
-            ->assertJsonCount(3, 'data')
+            ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.code', 'motor')
             ->assertJsonPath('data.0.name', 'التأمين الإجباري')
             ->assertJsonPath('data.0.issuance', 'instant')
             ->assertJsonPath('data.0.fields', [])
             ->assertJsonPath('data.1.code', 'travel')
-            ->assertJsonPath('data.1.issuance', 'instant')
-            ->assertJsonPath('data.2.code', 'marine_cargo')
-            ->assertJsonPath('data.2.issuance', 'request')
-            ->assertJsonPath('data.2.fields.0.key', 'cargo_type')
-            ->assertJsonPath('data.2.fields.0.label', 'نوع البضاعة')
-            ->assertJsonPath('data.2.fields.0.required', true)
-            ->assertJsonPath('data.2.documents.1.key', 'bill_of_lading');
+            ->assertJsonPath('data.1.issuance', 'instant');
+    }
+
+    public function test_a_request_product_lists_its_form_fields_and_documents(): void
+    {
+        config(['products.offered' => ['motor', 'foreign_workers']]);
+
+        $this->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertJsonPath('data.1.code', 'foreign_workers')
+            ->assertJsonPath('data.1.issuance', 'request')
+            ->assertJsonPath('data.1.fields.0.key', 'workers_count')
+            ->assertJsonPath('data.1.fields.0.label', 'عدد العمال')
+            ->assertJsonPath('data.1.fields.0.required', true)
+            ->assertJsonPath('data.1.documents.1.key', 'employer_documents');
+    }
+
+    public function test_marine_cargo_is_no_longer_a_product(): void
+    {
+        $this->actingAsUser($this->customer())
+            ->postJson('/api/v1/requests', ['product' => 'marine_cargo', 'kind' => 'quote'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('product');
     }
 
     public function test_switched_off_products_are_refused(): void
     {
-        config(['products.offered' => ['motor', 'marine_cargo']]);
+        config(['products.offered' => ['motor']]);
         $customer = $this->customer();
 
         $this->actingAsUser($customer)->getJson('/api/v1/travel/options')->assertNotFound();
@@ -47,10 +63,10 @@ class CatalogTest extends TestCase
 
     public function test_a_product_comes_back_when_it_is_offered_again(): void
     {
-        config(['products.offered' => ['motor', 'marine_cargo']]);
+        config(['products.offered' => ['motor']]);
         $this->actingAsUser($this->customer())->getJson('/api/v1/travel/options')->assertNotFound();
 
-        config(['products.offered' => ['motor', 'travel', 'marine_cargo']]);
+        config(['products.offered' => ['motor', 'travel']]);
 
         $this->getJson('/api/v1/products')->assertJsonPath('data.1.code', 'travel');
         $this->actingAsUser($this->customer())->getJson('/api/v1/travel/options')->assertOk();

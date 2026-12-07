@@ -45,13 +45,13 @@ class AdminInsuranceRequestsTest extends TestCase
     public function test_admin_sees_signed_document_links(): void
     {
         Storage::fake((string) config('insurance.uploads.disk'));
-        Storage::disk((string) config('insurance.uploads.disk'))->put('requests/1/invoice.pdf', 'pdf');
+        Storage::disk((string) config('insurance.uploads.disk'))->put('requests/1/license.pdf', 'pdf');
 
         $request = InsuranceRequest::factory()->create();
         $request->documents()->create([
-            'document_key' => 'commercial_invoice',
-            'path' => 'requests/1/invoice.pdf',
-            'original_name' => 'invoice.pdf',
+            'document_key' => 'practice_license',
+            'path' => 'requests/1/license.pdf',
+            'original_name' => 'license.pdf',
             'mime_type' => 'application/pdf',
             'size' => 3,
         ]);

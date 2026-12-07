@@ -18,7 +18,6 @@ enum InsuranceProduct: string
     case OrangeCard = 'orange_card';
     case ForeignWorkers = 'foreign_workers';
     case MedicalLiability = 'medical_liability';
-    case MarineCargo = 'marine_cargo';
 
     public static function translationGroup(): string
     {

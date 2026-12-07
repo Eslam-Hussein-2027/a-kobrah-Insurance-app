@@ -21,7 +21,7 @@
 
 return [
 
-    'offered' => ['motor', 'travel', 'marine_cargo'],
+    'offered' => ['motor', 'travel'],
 
     'items' => [
 
@@ -69,19 +69,6 @@ return [
                 ['key' => 'coverage_limit', 'type' => 'number', 'required' => false, 'min' => 0, 'max' => 100000000],
             ],
             'documents' => ['practice_license'],
-        ],
-
-        'marine_cargo' => [
-            'instant' => false,
-            'icon' => 'ship',
-            'fields' => [
-                ['key' => 'cargo_type', 'type' => 'text', 'required' => true, 'max' => 120],
-                ['key' => 'origin_port', 'type' => 'text', 'required' => true, 'max' => 80],
-                ['key' => 'destination_port', 'type' => 'text', 'required' => true, 'max' => 80],
-                ['key' => 'cargo_value', 'type' => 'number', 'required' => true, 'min' => 1, 'max' => 1000000000],
-                ['key' => 'shipping_date', 'type' => 'date', 'required' => false],
-            ],
-            'documents' => ['commercial_invoice', 'bill_of_lading'],
         ],
 
     ],

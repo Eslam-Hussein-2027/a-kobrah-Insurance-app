@@ -19,14 +19,13 @@ class InsuranceRequestFactory extends Factory
         return [
             'request_no' => 'REQ-'.now()->year.'-'.fake()->unique()->numerify('######'),
             'user_id' => User::factory(),
-            'product' => InsuranceProduct::MarineCargo,
+            'product' => InsuranceProduct::MedicalLiability,
             'kind' => InsuranceRequestKind::Quote,
             'status' => InsuranceRequestStatus::Submitted,
             'details' => [
-                'cargo_type' => 'مواد غذائية',
-                'origin_port' => 'ميناء الإسكندرية',
-                'destination_port' => 'ميناء بنغازي',
-                'cargo_value' => '250000',
+                'specialty' => 'طب الأسنان',
+                'workplace' => 'عيادة خاصة - بنغازي',
+                'coverage_limit' => '500000',
             ],
         ];
     }

@@ -135,7 +135,7 @@ export interface RegulatorState {
   issuing: { total: number; failed: number; unknown: number };
 }
 
-export type ProductCode = 'motor' | 'travel' | 'orange_card' | 'foreign_workers' | 'medical_liability' | 'marine_cargo';
+export type ProductCode = 'motor' | 'travel' | 'orange_card' | 'foreign_workers' | 'medical_liability';
 
 export interface Traveller {
   /** Three names and surname, as on the passport. */
@@ -243,7 +243,7 @@ export interface Pricing {
 
 export type RequestStatus = 'SUBMITTED' | 'IN_REVIEW' | 'QUOTED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
 
-/** A customer's request for a staff-handled product (orange card, workers, medical, marine). */
+/** A customer's request for a staff-handled product (orange card, workers, medical). */
 export interface InsuranceRequest {
   id: number;
   request_no: string;

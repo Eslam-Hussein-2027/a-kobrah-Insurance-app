@@ -31,38 +31,37 @@ class InsuranceRequestTest extends TestCase
         $this->customer = $this->customer();
     }
 
-    public function test_customer_requests_a_marine_quote_with_documents(): void
+    public function test_customer_requests_a_quote_with_documents(): void
     {
         $this->actingAsUser($this->customer)
             ->post('/api/v1/requests', [
-                'product' => 'marine_cargo',
+                'product' => 'medical_liability',
                 'kind' => 'quote',
                 'answers' => [
-                    'cargo_type' => 'مواد غذائية',
-                    'origin_port' => 'ميناء الإسكندرية',
-                    'destination_port' => 'ميناء بنغازي',
-                    'cargo_value' => '٢٥٠٠٠٠',
+                    'specialty' => 'طب الأسنان',
+                    'workplace' => 'عيادة خاصة - بنغازي',
+                    'coverage_limit' => '٥٠٠٠٠٠',
                     'unknown_field' => 'ignored',
                 ],
-                'notes' => 'شحنة مبردة',
+                'notes' => 'عيادة بطبيبين',
                 'documents' => [
-                    'commercial_invoice' => UploadedFile::fake()->create('invoice.pdf', 120, 'application/pdf'),
+                    'practice_license' => UploadedFile::fake()->create('license.pdf', 120, 'application/pdf'),
                     'not_a_document_key' => UploadedFile::fake()->image('x.jpg'),
                 ],
             ], ['Accept' => 'application/json'])
             ->assertCreated()
             ->assertJsonPath('data.request_no', 'REQ-2026-000001')
-            ->assertJsonPath('data.product.value', 'marine_cargo')
-            ->assertJsonPath('data.product.label', 'التأمين البحري')
+            ->assertJsonPath('data.product.value', 'medical_liability')
+            ->assertJsonPath('data.product.label', 'المسؤولية الطبية')
             ->assertJsonPath('data.kind.value', 'quote')
             ->assertJsonPath('data.status.value', 'SUBMITTED')
             ->assertJsonPath('data.can_cancel', true)
-            ->assertJsonPath('data.details.0.label', 'نوع البضاعة')
-            ->assertJsonPath('data.details.3.key', 'cargo_value')
-            ->assertJsonPath('data.details.3.value', '250000')
-            ->assertJsonCount(4, 'data.details')
+            ->assertJsonPath('data.details.0.label', 'التخصص')
+            ->assertJsonPath('data.details.2.key', 'coverage_limit')
+            ->assertJsonPath('data.details.2.value', '500000')
+            ->assertJsonCount(3, 'data.details')
             ->assertJsonCount(1, 'data.documents')
-            ->assertJsonPath('data.documents.0.label', 'الفاتورة التجارية')
+            ->assertJsonPath('data.documents.0.label', 'ترخيص مزاولة المهنة')
             ->assertJsonMissingPath('data.documents.0.url');
 
         $request = InsuranceRequest::query()->sole();

@@ -7,7 +7,6 @@ IconData productIcon(String key) => switch (key) {
   'card' => Icons.badge_outlined,
   'worker' => Icons.engineering_outlined,
   'stethoscope' => Icons.medical_services_outlined,
-  'ship' => Icons.directions_boat_outlined,
   _ => Icons.shield_outlined,
 };
 
@@ -16,6 +15,5 @@ IconData productIcon(String key) => switch (key) {
 String? productLineIcon(String code) => switch (code) {
   'motor' => 'assets/images/products/motor.png',
   'travel' => 'assets/images/products/travel.png',
-  'marine_cargo' => 'assets/images/products/marine_cargo.png',
   _ => null,
 };

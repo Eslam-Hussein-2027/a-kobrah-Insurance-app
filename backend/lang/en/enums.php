@@ -84,7 +84,6 @@ return [
         'orange_card' => 'Orange Card',
         'foreign_workers' => 'Foreign workers',
         'medical_liability' => 'Medical liability',
-        'marine_cargo' => 'Marine cargo',
     ],
 
     'gender' => [

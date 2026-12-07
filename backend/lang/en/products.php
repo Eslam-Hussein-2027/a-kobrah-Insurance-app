@@ -53,16 +53,6 @@ return [
         ],
     ],
 
-    'marine_cargo' => [
-        'title' => 'Marine cargo insurance',
-        'description' => 'Cover for imported and exported goods during shipping.',
-        'covers' => [
-            'Total or partial loss of the goods',
-            'Loading and unloading damage',
-            'From the port of loading to your warehouse',
-        ],
-    ],
-
     'fields' => [
         'vehicle' => 'Vehicle',
         'destination_country' => 'Destination country',
@@ -74,11 +64,6 @@ return [
         'specialty' => 'Specialty',
         'workplace' => 'Workplace',
         'coverage_limit' => 'Requested cover limit (LYD)',
-        'cargo_type' => 'Type of goods',
-        'origin_port' => 'Port of loading',
-        'destination_port' => 'Port of discharge',
-        'cargo_value' => 'Value of goods (LYD)',
-        'shipping_date' => 'Shipping date',
     ],
 
     'documents' => [
@@ -88,8 +73,6 @@ return [
         'worker_passport' => 'Worker\'s passport copy',
         'employer_documents' => 'Employer or sponsor details',
         'practice_license' => 'License to practise',
-        'commercial_invoice' => 'Commercial invoice',
-        'bill_of_lading' => 'Bill of lading',
     ],
 
 ];
