@@ -6,7 +6,8 @@ use App\Models\CoverageType;
 use Illuminate\Database\Seeder;
 
 /**
- * The company currently sells compulsory (third-party) motor insurance only.
+ * The company sells compulsory (third-party) motor insurance and the unified policy (compulsory + part of
+ * the supplementary cover; its base_price is the addition on top of the compulsory premium).
  * Comprehensive is kept in the catalogue but disabled, so it can be switched on later
  * (is_active = true) without code changes.
  *
@@ -24,6 +25,8 @@ class CoverageTypeSeeder extends Seeder
             'is_mandatory' => true,
             'is_active' => true,
         ]);
+
+        CoverageType::query()->firstOrCreate(['code' => CoverageType::UNIFIED], CoverageType::UNIFIED_DEFAULTS);
 
         CoverageType::query()->updateOrCreate(['code' => CoverageType::COMPREHENSIVE], [
             'name' => 'التأمين الشامل',

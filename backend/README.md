@@ -448,7 +448,7 @@ The QR code is drawn by mPDF (`mpdf/qrcode`, error correction M). It is tested t
 ## Products
 
 Defined in `config/products.php` (structure) and `lang/{ar,en}/products.php` (text).
-Only the products listed in `offered` are shown and accepted; currently **motor** and **travel**.
+Only the products listed in `offered` are shown and accepted; currently **motor**, **unified motor** and **travel**.
 The others stay in the code but are switched off: hidden from `/products`, request submissions for
 them fail validation, and their routes (`/persons`, `/travel/*`, `/admin/travel-rates`) answer 404.
 Adding a code back to `offered` switches it on again (the app and dashboard follow the catalog).
@@ -456,8 +456,18 @@ Adding a code back to `offered` switches it on again (the app and dashboard foll
 | Product | Offered | Issuance | Flow |
 |---|---|---|---|
 | `motor` | yes | instant | vehicle → quote → policy → payment → PDF + QR |
+| `unified_motor` | yes | instant | same steps as motor with coverage type `UNIFIED` (see below) |
 | `travel` | yes | instant | zone + trip length + saved persons → policy → payment → PDF + QR |
 | `orange_card`, `foreign_workers`, `medical_liability` | no | request | form + attachments → staff reply (price offer / completed / rejected) |
+
+**Unified motor policy** (وثيقة تأمين المركبات الآلية الموحدة): the compulsory cover plus part of the
+supplementary cover (third-party property up to 10,000 LYD, deductible 1,000 LYD), one year. Coverage type
+`UNIFIED` (added by migration `2026_12_21_000100_add_unified_motor_coverage`): price = the compulsory premium
+(the authority's in inquiry/live mode, otherwise our tariff) + its `base_price` (100 LYD, editable in the
+dashboard's pricing page), shown as the fee line `unified`. Policies have `product = unified_motor`, keep the
+company's number and are **not** issued at the authority. The PDF is the compulsory form with its own title,
+the company's logo, a cover-limits row and its special terms (`lang/ar/pdf.php` → `unified`; the special terms
+are a draft until the company's page arrives). Switch it off by removing `unified_motor` from `offered`.
 
 Marine cargo insurance was removed (December 2026): its product, texts and icon are gone, and the
 migration `2026_12_07_000100_remove_marine_cargo_requests` deletes its requests and their files.

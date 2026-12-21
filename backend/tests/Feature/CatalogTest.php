@@ -13,13 +13,18 @@ class CatalogTest extends TestCase
     {
         $this->getJson('/api/v1/products')
             ->assertOk()
-            ->assertJsonCount(2, 'data')
+            ->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.code', 'motor')
             ->assertJsonPath('data.0.name', 'التأمين الإجباري')
             ->assertJsonPath('data.0.issuance', 'instant')
             ->assertJsonPath('data.0.fields', [])
-            ->assertJsonPath('data.1.code', 'travel')
-            ->assertJsonPath('data.1.issuance', 'instant');
+            ->assertJsonPath('data.1.code', 'unified_motor')
+            ->assertJsonPath('data.1.name', 'المركبات الموحدة')
+            ->assertJsonPath('data.1.title', 'وثيقة تأمين المركبات الآلية الموحدة')
+            ->assertJsonPath('data.1.issuance', 'instant')
+            ->assertJsonPath('data.1.icon', 'car')
+            ->assertJsonPath('data.2.code', 'travel')
+            ->assertJsonPath('data.2.issuance', 'instant');
     }
 
     public function test_a_request_product_lists_its_form_fields_and_documents(): void

@@ -503,6 +503,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get motorPriceTitle => 'Compulsory insurance price';
 
   @override
+  String get unifiedIssueTitle => 'Unified motor policy';
+
+  @override
+  String get unifiedPriceTitle => 'Unified motor policy price';
+
+  @override
+  String get unifiedPriceNote =>
+      'Price = the compulsory premium + the unified policy addition; the same amount at issue for the same vehicle details.';
+
+  @override
+  String get policyType => 'Policy type';
+
+  @override
+  String get coverageUnavailable => 'This policy is not available at the moment.';
+
+  @override
   String get engineCcInvalid => 'Enter a valid engine size (50 - 10000)';
 
   @override

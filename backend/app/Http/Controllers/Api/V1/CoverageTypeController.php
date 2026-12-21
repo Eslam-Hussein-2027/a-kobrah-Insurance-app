@@ -12,7 +12,9 @@ class CoverageTypeController extends Controller
 {
     public function index(): JsonResponse
     {
-        $types = CoverageType::query()->active()->orderByDesc('is_mandatory')->orderBy('base_price')->get();
+        $types = CoverageType::query()->active()->orderByDesc('is_mandatory')->orderBy('base_price')->get()
+            ->filter(fn (CoverageType $type) => $type->isAvailable())
+            ->values();
 
         return ApiResponse::success(CoverageTypeResource::collection($types));
     }

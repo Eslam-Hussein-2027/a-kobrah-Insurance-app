@@ -1004,6 +1004,36 @@ abstract class AppLocalizations {
   /// **'اعرف سعر التأمين الإجباري'**
   String get motorPriceTitle;
 
+  /// No description provided for @unifiedIssueTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إصدار الوثيقة الموحدة'**
+  String get unifiedIssueTitle;
+
+  /// No description provided for @unifiedPriceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعرف سعر الوثيقة الموحدة'**
+  String get unifiedPriceTitle;
+
+  /// No description provided for @unifiedPriceNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر = قسط التأمين الإجباري + إضافة الوثيقة الموحدة، وهو نفس المبلغ عند الإصدار لنفس بيانات المركبة.'**
+  String get unifiedPriceNote;
+
+  /// No description provided for @policyType.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوع الوثيقة'**
+  String get policyType;
+
+  /// No description provided for @coverageUnavailable.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الوثيقة غير متاحة حاليًا.'**
+  String get coverageUnavailable;
+
   /// No description provided for @engineCcInvalid.
   ///
   /// In ar, this message translates to:

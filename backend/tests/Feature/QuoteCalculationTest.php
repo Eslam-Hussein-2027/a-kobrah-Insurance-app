@@ -158,15 +158,68 @@ class QuoteCalculationTest extends TestCase
         $this->quote($vehicle, CoverageType::THIRD_PARTY)->assertForbidden();
     }
 
+    public function test_the_unified_policy_is_the_compulsory_premium_plus_its_addition(): void
+    {
+        $vehicle = Vehicle::factory()->for($this->customer)->create(['year' => 2020, 'engine_cc' => 1600]);
+        $compulsory = $this->quote($vehicle, CoverageType::THIRD_PARTY)->assertOk();
+
+        $unified = $this->quote($vehicle, CoverageType::UNIFIED)
+            ->assertOk()
+            ->assertJsonPath('data.coverage_type.code', CoverageType::UNIFIED)
+            ->assertJsonPath('data.base_price', $compulsory->json('data.base_price'))
+            ->assertJsonPath('data.net_premium', $compulsory->json('data.net_premium'))
+            ->assertJsonPath('data.fees', [
+                ...$compulsory->json('data.fees'),
+                ['key' => 'unified', 'label' => 'إضافة الوثيقة الموحدة', 'amount' => '100.00'],
+            ]);
+
+        $this->assertEqualsWithDelta((float) $compulsory->json('data.premium') + 100, (float) $unified->json('data.premium'), 0.001);
+
+        // The addition is set in the dashboard (the unified cover's base price).
+        CoverageType::query()->where('code', CoverageType::UNIFIED)->update(['base_price' => 150]);
+        $this->assertEqualsWithDelta(
+            (float) $compulsory->json('data.premium') + 150,
+            (float) $this->quote($vehicle, CoverageType::UNIFIED)->json('data.premium'),
+            0.001,
+        );
+    }
+
+    public function test_the_unified_policy_is_priced_by_the_calculator_too(): void
+    {
+        $this->actingAsUser($this->customer);
+        $estimate = fn (?string $code) => $this->postJson('/api/v1/quotes/estimate', array_filter([
+            'manufacture_year' => 2020,
+            'engine_cc' => 1600,
+            'coverage_type_id' => $code ? CoverageType::query()->where('code', $code)->value('id') : null,
+        ]))->assertOk()->json('data.premium');
+
+        $this->assertEqualsWithDelta((float) $estimate(null) + 100, (float) $estimate(CoverageType::UNIFIED), 0.001);
+    }
+
+    public function test_the_unified_policy_is_hidden_and_refused_while_its_product_is_not_offered(): void
+    {
+        config(['products.offered' => ['motor', 'travel']]);
+        $vehicle = Vehicle::factory()->for($this->customer)->create();
+
+        $this->getJson('/api/v1/coverage-types')
+            ->assertOk()
+            ->assertJsonMissing(['code' => CoverageType::UNIFIED]);
+
+        $this->quote($vehicle, CoverageType::UNIFIED)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'نوع التغطية المختار غير متاح حالياً.');
+    }
+
     public function test_coverage_types_endpoint_lists_active_types_localized(): void
     {
         CoverageType::factory()->inactive()->create();
 
         $this->getJson('/api/v1/coverage-types')
             ->assertOk()
-            ->assertJsonCount(2, 'data')
+            ->assertJsonCount(3, 'data')
             ->assertJsonPath('data.0.code', CoverageType::THIRD_PARTY)
-            ->assertJsonPath('data.0.name', 'التأمين الإجباري (ضد الغير)');
+            ->assertJsonPath('data.0.name', 'التأمين الإجباري (ضد الغير)')
+            ->assertJsonPath('data.1.code', CoverageType::UNIFIED);
 
         $this->getJson('/api/v1/coverage-types', ['Accept-Language' => 'en'])
             ->assertJsonPath('data.0.name', 'Compulsory Third-Party Insurance');

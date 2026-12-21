@@ -20,6 +20,7 @@ import '../features/motor/motor_issue_screen.dart';
 import '../features/motor/motor_review_screen.dart';
 import '../features/persons/person.dart';
 import '../features/persons/person_form_screen.dart';
+import '../features/policies/models.dart';
 import '../features/policies/policy_details_screen.dart';
 import '../features/requests/request_details_screen.dart';
 import '../features/requests/request_form_screen.dart';
@@ -91,19 +92,23 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => ProductScreen(code: state.pathParameters['code']!),
           ),
 
-          // Compulsory motor insurance
+          // Compulsory motor insurance, and the unified policy (?coverage=UNIFIED)
           GoRoute(
             path: 'motor/issue',
-            builder: (_, state) => MotorIssueScreen(vehicleId: _intQuery(state, 'vehicle')),
+            builder: (_, state) => MotorIssueScreen(vehicleId: _intQuery(state, 'vehicle'), unified: _unified(state)),
           ),
           GoRoute(
             path: 'motor/review/:vehicleId',
             builder: (_, state) => MotorReviewScreen(
               vehicleId: int.parse(state.pathParameters['vehicleId']!),
               startDate: DateTime.tryParse(state.uri.queryParameters['start'] ?? '') ?? DateTime.now(),
+              unified: _unified(state),
             ),
           ),
-          GoRoute(path: 'motor/estimate', builder: (_, _) => const MotorEstimateScreen()),
+          GoRoute(
+            path: 'motor/estimate',
+            builder: (_, state) => MotorEstimateScreen(unified: _unified(state)),
+          ),
 
           // Travel insurance
           GoRoute(
@@ -166,3 +171,6 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 int? _intQuery(GoRouterState state, String key) => int.tryParse(state.uri.queryParameters[key] ?? '');
+
+/// The motor steps for the unified policy instead of compulsory insurance.
+bool _unified(GoRouterState state) => state.uri.queryParameters['coverage'] == CoverageType.unified;

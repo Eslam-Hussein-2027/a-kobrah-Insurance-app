@@ -18,7 +18,10 @@ import '../vehicles/vehicles_repository.dart';
 /// With the Insurance Supervisory Authority linked, the price follows its vehicle class (official tariff);
 /// otherwise our tariff by manufacture year and engine size.
 class MotorEstimateScreen extends ConsumerStatefulWidget {
-  const MotorEstimateScreen({super.key});
+  const MotorEstimateScreen({super.key, this.unified = false});
+
+  /// The unified policy's price: the compulsory premium plus its addition.
+  final bool unified;
 
   @override
   ConsumerState<MotorEstimateScreen> createState() => _MotorEstimateScreenState();
@@ -59,6 +62,7 @@ class _MotorEstimateScreenState extends ConsumerState<MotorEstimateScreen> {
     setState(() => _loading = true);
     try {
       final repository = ref.read(policiesRepositoryProvider);
+      final coverageTypeId = widget.unified ? await _unifiedCoverageId() : null;
       final quote = regulator != null
           ? await repository.estimate(
               regulatorTypeId: _regType,
@@ -66,8 +70,13 @@ class _MotorEstimateScreenState extends ConsumerState<MotorEstimateScreen> {
               regulatorDetailId: _regDetail,
               seats: int.tryParse(_digits(_seats) ?? ''),
               payloadTons: _digits(_payload),
+              coverageTypeId: coverageTypeId,
             )
-          : await repository.estimate(manufactureYear: _year!, engineCc: int.parse(_digits(_engine)!));
+          : await repository.estimate(
+              manufactureYear: _year!,
+              engineCc: int.parse(_digits(_engine)!),
+              coverageTypeId: coverageTypeId,
+            );
       if (mounted) setState(() => _quote = quote);
     } on ApiException catch (e) {
       if (mounted) showMessage(context, errorMessage(context, e), isError: true);
@@ -75,6 +84,10 @@ class _MotorEstimateScreenState extends ConsumerState<MotorEstimateScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// The unified cover's id; the server refuses it if it is not offered.
+  Future<int?> _unifiedCoverageId() async =>
+      (await ref.read(coverageTypesProvider.future)).where((c) => c.isUnified).firstOrNull?.id;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +97,7 @@ class _MotorEstimateScreenState extends ConsumerState<MotorEstimateScreen> {
     final quote = _quote;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.motorPriceTitle)),
+      appBar: AppBar(title: Text(widget.unified ? l10n.unifiedPriceTitle : l10n.motorPriceTitle)),
       bottomNavigationBar: BottomActionBar(
         button: quote == null
             ? PrimaryButton(
@@ -92,7 +105,12 @@ class _MotorEstimateScreenState extends ConsumerState<MotorEstimateScreen> {
                 loading: _loading,
                 onPressed: options.hasValue && (regulator?.available ?? true) ? () => _calculate(regulator) : null,
               )
-            : PrimaryButton(label: l10n.issueNow, onPressed: () => context.pushReplacement('/motor/issue')),
+            : PrimaryButton(
+                label: l10n.issueNow,
+                onPressed: () => context.pushReplacement(
+                  widget.unified ? '/motor/issue?coverage=${CoverageType.unified}' : '/motor/issue',
+                ),
+              ),
       ),
       body: AsyncView(
         value: options,
@@ -121,7 +139,11 @@ class _MotorEstimateScreenState extends ConsumerState<MotorEstimateScreen> {
                 const SizedBox(height: 12),
               ],
               Text(
-                quote?.official == true ? l10n.officialTariffNote : l10n.estimateDisclaimer,
+                widget.unified
+                    ? l10n.unifiedPriceNote
+                    : quote?.official == true
+                    ? l10n.officialTariffNote
+                    : l10n.estimateDisclaimer,
                 style: const TextStyle(fontSize: 13, color: AppColors.muted),
               ),
             ],

@@ -24,25 +24,28 @@ class ReferenceDataSeederTest extends TestCase
         $this->seed([CoverageTypeSeeder::class, PricingFactorSeeder::class]);
     }
 
-    public function test_only_compulsory_insurance_is_offered(): void
+    public function test_compulsory_insurance_and_the_unified_policy_are_offered(): void
     {
         $this->assertSame(
-            [CoverageType::THIRD_PARTY],
-            CoverageType::query()->active()->pluck('code')->all(),
+            [CoverageType::THIRD_PARTY, CoverageType::UNIFIED],
+            CoverageType::query()->active()->orderBy('code')->pluck('code')->all(),
         );
 
         $this->getJson('/api/v1/coverage-types')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
+            ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.code', CoverageType::THIRD_PARTY)
-            ->assertJsonPath('data.0.name', 'التأمين الإجباري (ضد الغير)');
+            ->assertJsonPath('data.0.name', 'التأمين الإجباري (ضد الغير)')
+            ->assertJsonPath('data.1.code', CoverageType::UNIFIED)
+            ->assertJsonPath('data.1.name', 'وثيقة تأمين المركبات الآلية الموحدة')
+            ->assertJsonPath('data.1.base_price', '100.00');
     }
 
     public function test_seeding_is_idempotent(): void
     {
         $this->seed([CoverageTypeSeeder::class, PricingFactorSeeder::class]);
 
-        $this->assertSame(2, CoverageType::query()->count());
+        $this->assertSame(3, CoverageType::query()->count());
         $this->assertSame(14, PricingFactor::query()->count());
     }
 

@@ -5,6 +5,7 @@ namespace App\Services\Pricing;
 use App\Enums\PricingFactorType;
 use App\Models\CoverageType;
 use App\Models\Vehicle;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 
 /**
@@ -32,6 +33,30 @@ final readonly class Quote
         /** Extra facts kept with the snapshot, e.g. the authority's breakdown. */
         public array $details = [],
     ) {}
+
+    /**
+     * The same quote for another cover with an amount added on top (shown as one more line with the fees):
+     * the unified policy is the compulsory premium plus its addition.
+     */
+    public function withAddition(CoverageType $coverageType, string $key, string $amount): self
+    {
+        // Kept to the dirham: the authority's totals have three decimals (98.685 + 100 = 198.685).
+        $amount = Money::format($amount);
+
+        return new self(
+            vehicle: $this->vehicle,
+            coverageType: $coverageType,
+            basePrice: $this->basePrice,
+            factors: $this->factors,
+            netPremium: $this->netPremium,
+            fees: [...$this->fees, ['key' => $key, 'amount' => $amount]],
+            premium: Money::format((float) $this->premium + (float) $amount),
+            currency: $this->currency,
+            calculatedAt: $this->calculatedAt,
+            source: $this->source,
+            details: $this->details + [$key => ['base_premium' => $this->premium, 'addition' => $amount]],
+        );
+    }
 
     public function isOfficial(): bool
     {

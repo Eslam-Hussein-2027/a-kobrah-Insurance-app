@@ -12,13 +12,16 @@ import '../policies/policies_repository.dart';
 import '../vehicles/vehicle.dart';
 import '../vehicles/vehicles_repository.dart';
 
-/// Compulsory insurance, step 2: policy data and the price breakdown.
+/// Compulsory insurance (or the unified policy), step 2: policy data and the price breakdown.
 /// Issuing creates a policy awaiting payment; step 3 (payment) is on the policy screen.
 class MotorReviewScreen extends ConsumerStatefulWidget {
-  const MotorReviewScreen({super.key, required this.vehicleId, required this.startDate});
+  const MotorReviewScreen({super.key, required this.vehicleId, required this.startDate, this.unified = false});
 
   final int vehicleId;
   final DateTime startDate;
+
+  /// The unified policy: the compulsory premium plus its addition.
+  final bool unified;
 
   @override
   ConsumerState<MotorReviewScreen> createState() => _MotorReviewScreenState();
@@ -70,14 +73,15 @@ class _MotorReviewScreenState extends ConsumerState<MotorReviewScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final vehicle = ref.watch(vehiclesProvider).asData?.value.where((v) => v.id == widget.vehicleId).firstOrNull;
-    final coverage = ref.watch(coverageTypesProvider).asData?.value.where((c) => c.isMandatory).firstOrNull;
+    final coverages = ref.watch(coverageTypesProvider).asData?.value;
+    final coverage = coverages?.where((c) => widget.unified ? c.isUnified : c.isMandatory).firstOrNull;
     final quote = coverage == null
         ? null
         : ref.watch(quoteProvider((vehicleId: widget.vehicleId, coverageTypeId: coverage.id)));
     final premium = quote?.asData?.value.premium;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.motorIssueTitle)),
+      appBar: AppBar(title: Text(widget.unified ? l10n.unifiedIssueTitle : l10n.motorIssueTitle)),
       bottomNavigationBar: BottomActionBar(
         caption: l10n.total,
         amount: premium == null ? '—' : formatMoney(context, premium),
@@ -99,9 +103,12 @@ class _MotorReviewScreenState extends ConsumerState<MotorReviewScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SectionTitle(l10n.policyData),
-                      _PolicyData(vehicle: vehicle, start: widget.startDate, end: _endDate),
+                      _PolicyData(vehicle: vehicle, coverage: coverage, start: widget.startDate, end: _endDate),
                       SectionTitle(l10n.priceDetails),
-                      if (quote == null)
+                      // Not offered (anymore): nothing to price.
+                      if (coverages != null && coverage == null)
+                        ErrorView(message: l10n.coverageUnavailable)
+                      else if (quote == null)
                         const Center(child: CircularProgressIndicator())
                       else
                         AsyncView(
@@ -121,9 +128,10 @@ class _MotorReviewScreenState extends ConsumerState<MotorReviewScreen> {
 }
 
 class _PolicyData extends ConsumerWidget {
-  const _PolicyData({required this.vehicle, required this.start, required this.end});
+  const _PolicyData({required this.vehicle, required this.coverage, required this.start, required this.end});
 
   final Vehicle vehicle;
+  final CoverageType? coverage;
   final DateTime start;
   final DateTime end;
 
@@ -134,6 +142,7 @@ class _PolicyData extends ConsumerWidget {
     return SectionCard(
       child: Column(
         children: [
+          if (coverage != null) InfoRow(label: l10n.policyType, value: coverage!.name),
           InfoRow(label: l10n.vehicle, value: '${vehicle.title} ${vehicle.year}'),
           InfoRow(label: l10n.plateNo, value: vehicle.plateNo, ltr: true),
           InfoRow(label: l10n.engineCc, value: '${vehicle.engineCc} ${l10n.ccUnit}'),

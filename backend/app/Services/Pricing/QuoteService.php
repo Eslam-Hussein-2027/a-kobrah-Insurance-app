@@ -14,6 +14,7 @@ use App\Services\Regulator\RegulatorMode;
 use App\Services\Regulator\RegulatorPolicyInput;
 use App\Services\Regulator\RegulatorPricing;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Collection;
 
 /**
@@ -22,6 +23,8 @@ use Illuminate\Support\Collection;
  *
  * All multipliers come from the pricing_factors table (admin-configurable).
  * A missing range is treated as a configuration error — we never silently default to 1.0.
+ *
+ * The unified policy (coverage type UNIFIED) is the compulsory premium plus its own addition.
  */
 class QuoteService
 {
@@ -42,22 +45,22 @@ class QuoteService
         ?CarbonImmutable $end = null,
         bool $forIssue = false,
     ): Quote {
-        if ($this->pricedByRegulator($coverageType)) {
-            $start ??= RegulatorPolicyInput::earliestStart();
-            $end ??= $start->addMonthsNoOverflow((int) config('insurance.policy.duration_months'));
+        $this->assertAvailable($coverageType);
 
-            if (! $coverageType->is_active) {
-                throw new BusinessRuleException(__('messages.quote.coverage_inactive'));
+        return $this->withUnifiedAddition($coverageType, function (CoverageType $cover) use ($vehicle, $start, $end, $forIssue) {
+            if ($this->pricedByRegulator($cover)) {
+                $start ??= RegulatorPolicyInput::earliestStart();
+                $end ??= $start->addMonthsNoOverflow((int) config('insurance.policy.duration_months'));
+
+                return $this->regulator->quote($vehicle, $cover, $start, $end, $forIssue);
             }
 
-            return $this->regulator->quote($vehicle, $coverageType, $start, $end, $forIssue);
-        }
-
-        return $this->price($coverageType, [
-            PricingFactorType::VehicleAge->value => $vehicle->ageInYears(),
-            PricingFactorType::EngineCc->value => $vehicle->engine_cc,
-            PricingFactorType::ClaimsHistory->value => $this->ownerClaimsCount($vehicle->user_id),
-        ], $vehicle);
+            return $this->price($cover, [
+                PricingFactorType::VehicleAge->value => $vehicle->ageInYears(),
+                PricingFactorType::EngineCc->value => $vehicle->engine_cc,
+                PricingFactorType::ClaimsHistory->value => $this->ownerClaimsCount($vehicle->user_id),
+            ], $vehicle);
+        });
     }
 
     /**
@@ -65,17 +68,48 @@ class QuoteService
      */
     public function estimate(User $customer, int $manufactureYear, int $engineCc, CoverageType $coverageType): Quote
     {
-        return $this->price($coverageType, [
+        $this->assertAvailable($coverageType);
+
+        return $this->withUnifiedAddition($coverageType, fn (CoverageType $cover) => $this->price($cover, [
             PricingFactorType::VehicleAge->value => Vehicle::ageForYear($manufactureYear),
             PricingFactorType::EngineCc->value => $engineCc,
             PricingFactorType::ClaimsHistory->value => $this->ownerClaimsCount($customer->id),
-        ]);
+        ]));
     }
 
-    /** The authority prices the compulsory (third-party) cover; other covers keep our tariff. */
+    /**
+     * The authority prices the compulsory (third-party) cover; other covers keep our tariff. For the unified
+     * policy ask about its compulsory part (pricedPart).
+     */
     public function pricedByRegulator(CoverageType $coverageType): bool
     {
         return $coverageType->is_mandatory && RegulatorMode::current()->usesAuthority();
+    }
+
+    /** The cover whose premium is asked for: the compulsory cover for the unified policy, otherwise itself. */
+    public function pricedPart(CoverageType $coverageType): CoverageType
+    {
+        return $coverageType->isUnified() ? CoverageType::compulsory() : $coverageType;
+    }
+
+    /**
+     * The unified policy costs the compulsory premium (the authority's or our tariff) plus its addition
+     * (its base price, set in the dashboard), shown as one more line with the fees. Other covers as they are.
+     *
+     * @param  Closure(CoverageType): Quote  $price  prices one cover
+     */
+    public function withUnifiedAddition(CoverageType $coverageType, Closure $price): Quote
+    {
+        return $coverageType->isUnified()
+            ? $price($this->pricedPart($coverageType))->withAddition($coverageType, 'unified', (string) $coverageType->base_price)
+            : $price($coverageType);
+    }
+
+    public function assertAvailable(CoverageType $coverageType): void
+    {
+        if (! $coverageType->isAvailable()) {
+            throw new BusinessRuleException(__('messages.quote.coverage_inactive'));
+        }
     }
 
     /**
@@ -83,10 +117,6 @@ class QuoteService
      */
     private function price(CoverageType $coverageType, array $inputs, ?Vehicle $vehicle = null): Quote
     {
-        if (! $coverageType->is_active) {
-            throw new BusinessRuleException(__('messages.quote.coverage_inactive'));
-        }
-
         $rules = PricingFactor::query()->orderByDesc('min_value')->get()
             ->groupBy(fn (PricingFactor $factor) => $factor->factor_type->value);
 

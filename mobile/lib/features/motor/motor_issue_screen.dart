@@ -12,12 +12,15 @@ import '../policies/policies_repository.dart';
 import '../vehicles/vehicle.dart';
 import '../vehicles/vehicles_repository.dart';
 
-/// Compulsory insurance, step 1: which vehicle and from when.
+/// Compulsory insurance (or the unified policy), step 1: which vehicle and from when.
 class MotorIssueScreen extends ConsumerStatefulWidget {
-  const MotorIssueScreen({super.key, this.vehicleId});
+  const MotorIssueScreen({super.key, this.vehicleId, this.unified = false});
 
   /// Pre-selected vehicle (from "Insure it now").
   final int? vehicleId;
+
+  /// The unified policy instead of compulsory insurance.
+  final bool unified;
 
   @override
   ConsumerState<MotorIssueScreen> createState() => _MotorIssueScreenState();
@@ -61,11 +64,16 @@ class _MotorIssueScreenState extends ConsumerState<MotorIssueScreen> {
     final canContinue = selectedId != null && !blocking.containsKey(selectedId) && !needsDetails;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.motorIssueTitle)),
+      appBar: AppBar(title: Text(widget.unified ? l10n.unifiedIssueTitle : l10n.motorIssueTitle)),
       bottomNavigationBar: BottomActionBar(
         button: PrimaryButton(
           label: l10n.continueLabel,
-          onPressed: canContinue ? () => context.push('/motor/review/$selectedId?start=${isoDate(_startDate)}') : null,
+          onPressed: canContinue
+              ? () => context.push(
+                  '/motor/review/$selectedId?start=${isoDate(_startDate)}'
+                  '${widget.unified ? '&coverage=${CoverageType.unified}' : ''}',
+                )
+              : null,
         ),
       ),
       body: ListView(

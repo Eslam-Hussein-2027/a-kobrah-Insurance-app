@@ -3,6 +3,9 @@
      * Compulsory motor policy in the Insurance Supervisory Authority's format (هيئة الإشراف على التأمين):
      * page 1 the certificate, page 2 the general terms. Arabic, RTL, A4, black & white.
      *
+     * The unified policy (وثيقة تأمين المركبات الآلية الموحدة) is the same document with its own title, the
+     * company's logo (it is not issued at the authority), its cover limits and its special terms.
+     *
      * mPDF notes: numbers, dates and Latin text next to Arabic are wrapped in <bdo dir="ltr"> so the
      * BiDi algorithm does not reorder them; tables use separate borders for the boxed values.
      *
@@ -11,6 +14,7 @@
      * @var \App\Models\User $customer
      */
     $text = __('pdf.motor');
+    $unified = $policy->product === \App\Enums\InsuranceProduct::UnifiedMotor ? __('pdf.unified') : null;
     $dash = '-';
     $snapshot = (array) $policy->pricing_snapshot;
     $fees = collect($snapshot['fees'] ?? [])->pluck('amount', 'key');
@@ -22,6 +26,16 @@
         : $vehicle->make;
     $phone = fn (?string $local) => $local ? '+218'.ltrim($local, '0') : $dash;
     $box = $company['policy_form'];
+    $headerLogo = $unified ? $logo : $authorityLogo;
+    $premiumColumns = [
+        ['صافي القسط/الاشتراك', $snapshot['net_premium'] ?? $policy->premium],
+        ['الضريبة', $fees['tax'] ?? 0],
+        ['رسوم الإشراف', $fees['supervision'] ?? 0],
+        ['الدمغة', $fees['stamp'] ?? 0],
+        ['رسوم الإصدار', $fees['issuance'] ?? 0],
+        ...(isset($fees['unified']) ? [['إضافة الوثيقة الموحدة', $fees['unified']]] : []),
+    ];
+    $columnWidth = round(100 / (count($premiumColumns) + 1), 2).'%';
 @endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -48,12 +62,16 @@
         .fields td.v { border: 0.7pt solid #000; padding: 1.1mm 2.5mm; width: 33%; }
 
         .premium { border-collapse: separate; border-spacing: 1.2mm 1.2mm; }
-        .premium td { border: 0.7pt solid #000; text-align: center; padding: 1.4mm 1mm; width: 16.66%; }
+        .premium td { border: 0.7pt solid #000; text-align: center; padding: 1.4mm 1mm; }
         .premium td.h { font-size: 9pt; }
 
         .subject { font-size: 9.5pt; line-height: 1.6; vertical-align: top; }
         .stamp { border: 0.8pt solid #000; text-align: center; vertical-align: middle; height: 22mm; }
         .strong { font-weight: bold; font-size: 10.5pt; }
+
+        .limits { margin-top: 1mm; }
+        .limits td { font-size: 9pt; padding: 1.2mm 1mm; }
+        .limits td.limits-title { background-color: #c8c8c8; font-weight: bold; font-size: 10pt; width: 16%; }
 
         .terms-title { font-size: 15pt; font-weight: bold; text-align: center; margin-bottom: 4mm; }
         .terms { font-size: 10pt; line-height: 1.75; text-align: justify; }
@@ -68,11 +86,11 @@
 <table>
     <tr>
         <td style="width: 22%; text-align: right; vertical-align: middle;">
-            @if ($authorityLogo)
-                <img src="{{ $authorityLogo }}" style="height: 17mm;" alt="">
+            @if ($headerLogo)
+                <img src="{{ $headerLogo }}" style="height: 17mm;" alt="">
             @endif
         </td>
-        <td style="width: 56%; vertical-align: middle;" class="title">{{ $text['title'] }}</td>
+        <td style="width: 56%; vertical-align: middle;" class="title">{{ $unified['title'] ?? $text['title'] }}</td>
         {{-- Signed verification link: scanning opens the company's page with the live status. --}}
         <td style="width: 22%; text-align: left; vertical-align: middle;">
             <barcode code="{{ $verificationUrl }}" type="QR" size="0.85" error="M" disableborder="1" />
@@ -182,22 +200,30 @@
 <div class="bar">بيانات احتساب القسط / الإشتراك</div>
 <table class="premium">
     <tr>
-        <td class="h">صافي القسط/الاشتراك</td>
-        <td class="h">الضريبة</td>
-        <td class="h">رسوم الإشراف</td>
-        <td class="h">الدمغة</td>
-        <td class="h">رسوم الإصدار</td>
-        <td class="h">الإجمالي</td>
+        @foreach ($premiumColumns as [$label])
+            <td class="h" style="width: {{ $columnWidth }};">{{ $label }}</td>
+        @endforeach
+        <td class="h" style="width: {{ $columnWidth }};">الإجمالي</td>
     </tr>
     <tr>
-        <td><bdo dir="ltr">{{ $money($snapshot['net_premium'] ?? $policy->premium) }}</bdo></td>
-        <td><bdo dir="ltr">{{ $money($fees['tax'] ?? 0) }}</bdo></td>
-        <td><bdo dir="ltr">{{ $money($fees['supervision'] ?? 0) }}</bdo></td>
-        <td><bdo dir="ltr">{{ $money($fees['stamp'] ?? 0) }}</bdo></td>
-        <td><bdo dir="ltr">{{ $money($fees['issuance'] ?? 0) }}</bdo></td>
+        @foreach ($premiumColumns as [, $amount])
+            <td><bdo dir="ltr">{{ $money($amount) }}</bdo></td>
+        @endforeach
         <td><b><bdo dir="ltr">{{ $money($policy->premium) }}</bdo></b></td>
     </tr>
 </table>
+
+@if ($unified)
+    {{-- ================= Unified policy: cover limits, one row (page 1 is full) ================= --}}
+    <table class="premium limits">
+        <tr>
+            <td class="limits-title">{{ $unified['limits_title'] }}</td>
+            @foreach ($unified['limits'] as $label => $limit)
+                <td>{{ $label }}: <b>{{ $limit }}</b></td>
+            @endforeach
+        </tr>
+    </table>
+@endif
 
 {{-- ================= Legal references · company stamp ================= --}}
 <table style="margin-top: 3mm;">
@@ -225,7 +251,7 @@
 <pagebreak />
 
 <div class="terms-title">{{ $text['terms_title'] }}</div>
-<div class="terms">
+<div class="terms"@if ($unified) style="font-size: 9.5pt; line-height: 1.6;"@endif>
     <ol>
         @foreach ($text['terms'] as $term)
             @if (is_array($term))
@@ -241,6 +267,17 @@
         @endforeach
     </ol>
 </div>
+
+@if ($unified)
+    <div class="terms-title" style="margin-top: 3mm; margin-bottom: 2mm; font-size: 13pt;">{{ $unified['special_terms_title'] }}</div>
+    <div class="terms" style="font-size: 9.5pt; line-height: 1.6;">
+        <ol>
+            @foreach ($unified['special_terms'] as $term)
+                <li>{{ $term }}</li>
+            @endforeach
+        </ol>
+    </div>
+@endif
 
 </body>
 </html>

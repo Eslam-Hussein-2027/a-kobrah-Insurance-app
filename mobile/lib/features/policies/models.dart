@@ -25,6 +25,11 @@ class CoverageType {
   final String? description;
   final String basePrice;
   final bool isMandatory;
+
+  /// وثيقة تأمين المركبات الآلية الموحدة: the compulsory premium plus its addition (product unified_motor).
+  static const unified = 'UNIFIED';
+
+  bool get isUnified => code == unified;
 }
 
 class QuoteFactor {

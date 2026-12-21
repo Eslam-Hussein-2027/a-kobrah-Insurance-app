@@ -29,7 +29,8 @@ class QuoteController extends Controller
     }
 
     /**
-     * "Know the price" calculator for a vehicle that is not registered yet (compulsory coverage by default).
+     * "Know the price" calculator for a vehicle that is not registered yet (compulsory coverage by default;
+     * the unified policy with its coverage_type_id).
      */
     public function estimate(EstimateQuoteRequest $request, QuoteService $quotes, RegulatorPricing $pricing): JsonResponse
     {
@@ -37,16 +38,18 @@ class QuoteController extends Controller
             ? CoverageType::query()->findOrFail($request->validated('coverage_type_id'))
             : CoverageType::query()->active()->where('is_mandatory', true)->orderBy('id')->firstOrFail();
 
-        if ($request->filled('regulator_type_id') && $quotes->pricedByRegulator($coverageType)) {
-            return ApiResponse::success(new QuoteResource($pricing->estimate(
+        if ($request->filled('regulator_type_id') && $quotes->pricedByRegulator($quotes->pricedPart($coverageType))) {
+            $quotes->assertAvailable($coverageType);
+
+            return ApiResponse::success(new QuoteResource($quotes->withUnifiedAddition($coverageType, fn (CoverageType $cover) => $pricing->estimate(
                 $request->user(),
-                $coverageType,
+                $cover,
                 (string) $request->validated('regulator_type_id'),
                 (string) $request->validated('regulator_spec_id'),
                 $request->validated('regulator_detail_id'),
                 $request->validated('seats') !== null ? (int) $request->validated('seats') : null,
                 $request->validated('payload_tons') !== null ? (string) $request->validated('payload_tons') : null,
-            )));
+            ))));
         }
 
         return ApiResponse::success(new QuoteResource($quotes->estimate(

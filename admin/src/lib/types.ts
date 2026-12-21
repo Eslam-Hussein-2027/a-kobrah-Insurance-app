@@ -135,7 +135,7 @@ export interface RegulatorState {
   issuing: { total: number; failed: number; unknown: number };
 }
 
-export type ProductCode = 'motor' | 'travel' | 'orange_card' | 'foreign_workers' | 'medical_liability';
+export type ProductCode = 'motor' | 'unified_motor' | 'travel' | 'orange_card' | 'foreign_workers' | 'medical_liability';
 
 export interface Traveller {
   /** Three names and surname, as on the passport. */

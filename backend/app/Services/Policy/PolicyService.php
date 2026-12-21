@@ -70,6 +70,7 @@ class PolicyService
             throw new BusinessRuleException(__('messages.policy.overlap'));
         }
 
+        // Issued at the authority after payment (not the unified policy: it has the company's number only).
         if ($this->quotes->pricedByRegulator($coverageType)) {
             $this->pool->assertCanIssue();
         }
@@ -80,7 +81,7 @@ class PolicyService
         return DB::transaction(fn () => Policy::create([
             'policy_no' => $this->numbers->next((string) config('insurance.policy.number_prefix')),
             'user_id' => $customer->id,
-            'product' => InsuranceProduct::Motor,
+            'product' => $coverageType->product(),
             'vehicle_id' => $vehicle->id,
             'coverage_type_id' => $coverageType->id,
             'start_date' => $start,

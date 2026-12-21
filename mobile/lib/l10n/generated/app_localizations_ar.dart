@@ -503,6 +503,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get motorPriceTitle => 'اعرف سعر التأمين الإجباري';
 
   @override
+  String get unifiedIssueTitle => 'إصدار الوثيقة الموحدة';
+
+  @override
+  String get unifiedPriceTitle => 'اعرف سعر الوثيقة الموحدة';
+
+  @override
+  String get unifiedPriceNote =>
+      'السعر = قسط التأمين الإجباري + إضافة الوثيقة الموحدة، وهو نفس المبلغ عند الإصدار لنفس بيانات المركبة.';
+
+  @override
+  String get policyType => 'نوع الوثيقة';
+
+  @override
+  String get coverageUnavailable => 'هذه الوثيقة غير متاحة حاليًا.';
+
+  @override
   String get engineCcInvalid => 'أدخل سعة محرك صحيحة (50 - 10000)';
 
   @override

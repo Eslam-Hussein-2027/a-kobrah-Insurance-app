@@ -24,8 +24,12 @@ function useInvalidatePricing() {
   return () => queryClient.invalidateQueries({ queryKey: ['pricing'] });
 }
 
+/** The unified policy costs the compulsory premium plus this amount (backend CoverageType::UNIFIED). */
+const UNIFIED = 'UNIFIED';
+
 function CoverageCard({ coverage }: { coverage: CoverageType }) {
   const toast = useToast();
+  const unified = coverage.code === UNIFIED;
   const invalidate = useInvalidatePricing();
   const [price, setPrice] = useState(coverage.base_price);
 
@@ -48,7 +52,16 @@ function CoverageCard({ coverage }: { coverage: CoverageType }) {
         {coverage.is_active ? <Badge tone="ok">متاح للعملاء</Badge> : <Badge tone="muted">غير متاح</Badge>}
       </div>
       <div className="mt-4 flex items-end gap-2">
-        <Input className="flex-1" label="السعر الأساسي (دينار ليبي)" ltr type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+        <Input
+          className="flex-1"
+          label={unified ? 'الإضافة على قسط التأمين الإجباري (دينار ليبي)' : 'السعر الأساسي (دينار ليبي)'}
+          ltr
+          type="number"
+          min="0"
+          step="0.01"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+        />
         <Button loading={save.isPending} disabled={price === coverage.base_price || price === ''} onClick={() => save.mutate({ base_price: price })}>
           حفظ
         </Button>
@@ -313,7 +326,7 @@ export function PricingPage() {
   if (query.isPending) return <Loading />;
   if (query.isError) return <ErrorState message={query.error.message} onRetry={() => query.refetch()} />;
   const pricing = query.data;
-  const example = pricing.coverage_types.find((c) => c.is_active);
+  const example = pricing.coverage_types.find((c) => c.is_active && c.code !== UNIFIED);
 
   return (
     <>

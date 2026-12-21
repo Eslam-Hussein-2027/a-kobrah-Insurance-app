@@ -15,12 +15,13 @@ import { api } from '../lib/api';
 import { failureReasonLabel, formatDate, formatDateTime, formatMoney } from '../lib/format';
 import type { AdminPolicy, PolicyEuroAssist, PolicyRegulator } from '../lib/types';
 
-/** Charges on a compulsory motor policy (backend config/insurance.php → policy.fees). */
+/** Charges on a compulsory motor policy (backend config/insurance.php → policy.fees), and the unified policy's addition. */
 const FEE_LABELS: Record<string, string> = {
   tax: 'الضريبة',
   supervision: 'رسوم الإشراف',
   stamp: 'الدمغة',
   issuance: 'رسوم الإصدار',
+  unified: 'إضافة الوثيقة الموحدة',
 };
 
 const FACTOR_LABELS: Record<string, string> = {

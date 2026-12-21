@@ -20,7 +20,7 @@ class PoliciesRepository {
     return Quote.fromJson(body['data'] as Json);
   }
 
-  /// "Know the price" for a vehicle that is not registered yet (compulsory coverage).
+  /// "Know the price" for a vehicle that is not registered yet (compulsory coverage, or [coverageTypeId]).
   /// Our tariff: manufacture year and engine size. With the Insurance Supervisory Authority linked:
   /// its vehicle class, plus seats and (goods vehicles / trailers) the load in tons.
   Future<Quote> estimate({
@@ -31,10 +31,12 @@ class PoliciesRepository {
     String? regulatorDetailId,
     int? seats,
     String? payloadTons,
+    int? coverageTypeId,
   }) async {
     final body = await _api.post(
       '/quotes/estimate',
       data: {
+        'coverage_type_id': ?coverageTypeId,
         'manufacture_year': ?manufactureYear,
         'engine_cc': ?engineCc,
         'regulator_type_id': ?regulatorTypeId,

@@ -480,6 +480,68 @@ class RegulatorTest extends TestCase
             ->assertJsonPath('message', __('messages.regulator.pool_empty'));
     }
 
+    // ------------------------------------------------------------------ Unified policy
+
+    public function test_the_unified_policy_is_the_official_premium_plus_its_addition(): void
+    {
+        $vehicle = $this->classifiedVehicle();
+
+        $this->actingAsUser($this->customer)
+            ->postJson('/api/v1/quotes', ['vehicle_id' => $vehicle->id, 'coverage_type_id' => $this->unified()->id])
+            ->assertOk()
+            ->assertJsonPath('data.official', true)
+            ->assertJsonPath('data.coverage_type.code', CoverageType::UNIFIED)
+            ->assertJsonPath('data.net_premium', '87.00')
+            ->assertJsonPath('data.fees.4', ['key' => 'unified', 'label' => 'إضافة الوثيقة الموحدة', 'amount' => '100.00'])
+            ->assertJsonPath('data.premium', '198.685');
+
+        $this->postJson('/api/v1/quotes/estimate', [
+            'regulator_type_id' => 'T-PRIVATE',
+            'regulator_spec_id' => 'S-5',
+            'coverage_type_id' => $this->unified()->id,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.premium', '198.685');
+    }
+
+    public function test_a_paid_unified_policy_keeps_the_company_number_and_is_not_issued_at_the_authority(): void
+    {
+        config(['insurance.regulator.mode' => 'live']);
+        // Not issued at the authority: its pool of codes does not matter.
+        $this->unusedCodes = 0;
+
+        $policyId = $this->buyPolicy(['coverage_type_id' => $this->unified()->id])
+            ->assertCreated()
+            ->assertJsonPath('data.product.value', 'unified_motor')
+            ->assertJsonPath('data.title', 'وثيقة تأمين المركبات الآلية الموحدة')
+            ->assertJsonPath('data.premium', '198.685')
+            ->assertJsonPath('data.end_date', '2027-06-02')
+            ->json('data.id');
+
+        $this->payAtOffice($policyId)->assertJsonPath('data.status.value', 'ACTIVE');
+
+        $policy = Policy::query()->findOrFail($policyId);
+        $this->assertNull($policy->regulator_policy_no);
+        $this->assertNull($policy->regulator_status);
+        $this->assertSame('POL-2026-000001', $policy->displayNumber());
+        $this->assertSame(0, $this->callCount('POST /api/insurances/compulsory/create'));
+    }
+
+    public function test_a_vehicle_with_compulsory_cover_cannot_also_get_the_unified_policy_for_the_same_period(): void
+    {
+        $vehicle = $this->classifiedVehicle();
+        $buy = fn (CoverageType $cover) => $this->actingAsUser($this->customer)->postJson('/api/v1/policies', [
+            'vehicle_id' => $vehicle->id,
+            'coverage_type_id' => $cover->id,
+        ]);
+
+        $this->payAtOffice($buy($this->compulsory)->assertCreated()->json('data.id'));
+
+        $buy($this->unified())
+            ->assertUnprocessable()
+            ->assertJsonPath('message', __('messages.policy.overlap'));
+    }
+
     // ------------------------------------------------------------------ Client
 
     public function test_the_token_is_cached_and_renewed_once_when_refused(): void
@@ -523,6 +585,11 @@ class RegulatorTest extends TestCase
             'coverage_type_id' => $this->compulsory->id,
             ...$overrides,
         ]);
+    }
+
+    private function unified(): CoverageType
+    {
+        return CoverageType::query()->where('code', CoverageType::UNIFIED)->firstOrFail();
     }
 
     private function payAtOffice(int $policyId): TestResponse

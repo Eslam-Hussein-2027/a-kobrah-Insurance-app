@@ -11,7 +11,7 @@
 |           switched off: hidden from the catalog and refused by the API (their routes answer 404).
 |           To bring one back, add its code here.
 |
-| instant   true  → issued and paid in the app (motor, travel).
+| instant   true  → issued and paid in the app (motor, unified motor, travel).
 |           false → the customer sends a request; staff reply with a price or issue it.
 | icon      key the mobile app maps to an icon.
 | fields    questions asked in the request form (request products only).
@@ -21,11 +21,18 @@
 
 return [
 
-    'offered' => ['motor', 'travel'],
+    'offered' => ['motor', 'unified_motor', 'travel'],
 
     'items' => [
 
         'motor' => [
+            'instant' => true,
+            'icon' => 'car',
+            'documents' => ['vehicle_registration', 'national_id'],
+        ],
+
+        // وثيقة تأمين المركبات الآلية الموحدة: same steps as motor, coverage type UNIFIED.
+        'unified_motor' => [
             'instant' => true,
             'icon' => 'car',
             'documents' => ['vehicle_registration', 'national_id'],

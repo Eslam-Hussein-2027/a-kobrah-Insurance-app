@@ -80,6 +80,7 @@ return [
 
     'insurance_product' => [
         'motor' => 'Compulsory motor',
+        'unified_motor' => 'Unified motor',
         'travel' => 'Travel',
         'orange_card' => 'Orange Card',
         'foreign_workers' => 'Foreign workers',

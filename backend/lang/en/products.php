@@ -13,6 +13,17 @@ return [
         ],
     ],
 
+    'unified_motor' => [
+        'title' => 'Unified motor vehicle policy',
+        'description' => 'Your liability fully covered: the compulsory insurance plus part of the supplementary cover, for the driver\'s liability to others.',
+        'covers' => [
+            'Injury and death of others, in full',
+            'Damage to other people\'s property up to 10,000 LYD',
+            'Deductible of 1,000 LYD as set in the policy terms',
+            'Valid for a full year from the start date',
+        ],
+    ],
+
     'travel' => [
         'title' => 'Travel insurance',
         'description' => 'Medical and emergency cover while travelling, suitable for visa applications.',

@@ -7,4 +7,6 @@ return [
     'stamp' => 'الدمغة',
     'issuance' => 'رسوم الإصدار',
     'net_premium' => 'صافي القسط',
+    // The unified policy's addition on top of the compulsory premium.
+    'unified' => 'إضافة الوثيقة الموحدة',
 ];

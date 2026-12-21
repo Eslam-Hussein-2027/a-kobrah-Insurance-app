@@ -80,6 +80,7 @@ return [
 
     'insurance_product' => [
         'motor' => 'التأمين الإجباري',
+        'unified_motor' => 'المركبات الموحدة',
         'travel' => 'تأمين السفر',
         'orange_card' => 'البطاقة البرتقالية',
         'foreign_workers' => 'العمالة الوافدة',

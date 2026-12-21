@@ -27,7 +27,7 @@ class AdminPricingTest extends TestCase
     {
         $this->getJson('/api/v1/admin/pricing')
             ->assertOk()
-            ->assertJsonCount(2, 'data.coverage_types')
+            ->assertJsonCount(3, 'data.coverage_types')
             ->assertJsonCount(14, 'data.factors')
             ->assertJsonCount(3, 'data.factor_types')
             ->assertJsonPath('data.gaps.vehicle_age', [])

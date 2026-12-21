@@ -85,6 +85,9 @@ class Product {
   );
 
   static const motor = 'motor';
+
+  /// وثيقة تأمين المركبات الآلية الموحدة: the motor steps with the unified cover.
+  static const unifiedMotor = 'unified_motor';
   static const travel = 'travel';
 
   final String code;

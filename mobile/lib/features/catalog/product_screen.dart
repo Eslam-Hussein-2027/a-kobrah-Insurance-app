@@ -6,6 +6,7 @@ import '../../core/config.dart';
 import '../../core/l10n.dart';
 import '../../core/theme.dart';
 import '../../shared/widgets.dart';
+import '../policies/models.dart';
 import 'catalog_models.dart';
 import 'catalog_repository.dart';
 import 'product_icon.dart';
@@ -39,6 +40,10 @@ class _ProductBody extends StatelessWidget {
   /// Where the two actions lead for this product.
   ({String issue, String price}) _routes() => switch (product.code) {
     Product.motor => (issue: '/motor/issue', price: '/motor/estimate'),
+    Product.unifiedMotor => (
+      issue: '/motor/issue?coverage=${CoverageType.unified}',
+      price: '/motor/estimate?coverage=${CoverageType.unified}',
+    ),
     Product.travel => (issue: '/travel/issue', price: '/travel/estimate'),
     _ => (
       issue: '/requests/new?product=${product.code}&kind=issue',

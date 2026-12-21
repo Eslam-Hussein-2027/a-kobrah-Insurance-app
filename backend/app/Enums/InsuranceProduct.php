@@ -14,6 +14,8 @@ enum InsuranceProduct: string
     use HasLabel;
 
     case Motor = 'motor';
+    /** وثيقة تأمين المركبات الآلية الموحدة: compulsory cover + part of the supplementary (coverage type UNIFIED). */
+    case UnifiedMotor = 'unified_motor';
     case Travel = 'travel';
     case OrangeCard = 'orange_card';
     case ForeignWorkers = 'foreign_workers';
