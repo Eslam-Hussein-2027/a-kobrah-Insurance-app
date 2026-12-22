@@ -42,6 +42,15 @@ class PolicyDetailsScreen extends ConsumerWidget {
                 _PendingPayment(policy: policy),
                 const SizedBox(height: 4),
               ],
+              if (policy.startsMessage != null) ...[
+                NoticeBanner(
+                  tone: StatusTone.info,
+                  icon: Icons.schedule,
+                  title: context.l10n.coverStartsLater,
+                  message: policy.startsMessage!,
+                ),
+                const SizedBox(height: 4),
+              ],
               if (policy.status == PolicyStatus.issuing) ...[
                 NoticeBanner(
                   title: context.l10n.beingIssued,
@@ -122,6 +131,8 @@ class _Details extends StatelessWidget {
           InfoRow(label: l10n.startDate, value: formatDate(context, policy.startDate)),
           InfoRow(label: l10n.endDate, value: formatDate(context, policy.endDate)),
           if (policy.issuedAt != null) InfoRow(label: l10n.issuedAt, value: formatDate(context, policy.issuedAt!)),
+          if (policy.effectiveAt != null)
+            InfoRow(label: l10n.coverStartsAt, value: formatDateTime(context, policy.effectiveAt!)),
           // Our own number next to the authority's official one, for customer service.
           if (policy.official && policy.reference != null)
             InfoRow(label: l10n.companyReference, value: policy.reference!, ltr: true),

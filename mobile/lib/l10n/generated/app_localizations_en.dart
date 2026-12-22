@@ -160,6 +160,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get issuedAt => 'Issue date';
 
   @override
+  String get coverStartsAt => 'Cover begins';
+
+  @override
+  String get coverStartsLater => 'Cover has not begun yet';
+
+  @override
   String get premium => 'Premium';
 
   @override

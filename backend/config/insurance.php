@@ -60,6 +60,9 @@ return [
     'policy' => [
         'number_prefix' => 'POL',
         'duration_months' => (int) env('POLICY_DURATION_MONTHS', 12),
+        // Company rule: cover begins this many hours after issuance at the earliest (every product),
+        // and never before the policy period starts. 0 turns it off.
+        'activation_delay_hours' => (float) env('POLICY_ACTIVATION_DELAY_HOURS', 2),
         // How far in the future a customer may set the policy start date.
         'max_start_days_ahead' => (int) env('POLICY_MAX_START_DAYS_AHEAD', 60),
         'pdf_disk' => env('POLICY_PDF_DISK', 'local'),

@@ -69,6 +69,8 @@
   "startDate": "تاريخ البداية",
   "endDate": "تاريخ النهاية",
   "issuedAt": "تاريخ الإصدار",
+  "coverStartsAt": "تبدأ التغطية",
+  "coverStartsLater": "لم تبدأ التغطية بعد",
   "premium": "القسط",
   "vehicle": "المركبة",
   "policyDetails": "تفاصيل الوثيقة",

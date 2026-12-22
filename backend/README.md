@@ -203,6 +203,13 @@ POST /policies → PENDING_PAYMENT ──(admin confirms office payment)──�
 - KYC (ID + license images) is required before creating a policy.
 - If payment is confirmed after the requested start date, coverage starts on the payment day (full term kept).
 - Compulsory motor cover starts tomorrow at the earliest (general conditions of the unified policy), noon to noon.
+- **Cover begins two hours after issuance at the earliest** (company rule, every product;
+  `POLICY_ACTIVATION_DELAY_HOURS`, 0 turns it off), and never before the period starts (motor: noon of the
+  start date; travel: the start of the day). Stored at issuance as `policies.effective_at`
+  (`Policy::issuanceTimes()`); policies issued before the rule keep covering from their start date.
+  Until then the verification page shows "الوثيقة صادرة ولم تبدأ تغطيتها بعد" with the time (the typed
+  verification answers NOT_FOUND), the app shows `starts_message`, the travel PDF prints "تبدأ التغطية" and the
+  motor form prints it instead of "من ظهر يوم" when it is later than that noon.
 
 ### Insurance Supervisory Authority (هيئة الإشراف على التأمين) — LISA API
 
@@ -448,7 +455,8 @@ The QR code is drawn by mPDF (`mpdf/qrcode`, error correction M). It is tested t
 ## Products
 
 Defined in `config/products.php` (structure) and `lang/{ar,en}/products.php` (text).
-Only the products listed in `offered` are shown and accepted; currently **motor**, **unified motor** and **travel**.
+Only the products listed in `offered` are shown and accepted; currently **motor**, **unified motor**, **travel**,
+**Vitality**, **medical liability (individual)** and **medical liability (group)**.
 The others stay in the code but are switched off: hidden from `/products`, request submissions for
 them fail validation, and their routes (`/persons`, `/travel/*`, `/admin/travel-rates`) answer 404.
 Adding a code back to `offered` switches it on again (the app and dashboard follow the catalog).
@@ -458,7 +466,21 @@ Adding a code back to `offered` switches it on again (the app and dashboard foll
 | `motor` | yes | instant | vehicle → quote → policy → payment → PDF + QR |
 | `unified_motor` | yes | instant | same steps as motor with coverage type `UNIFIED` (see below) |
 | `travel` | yes | instant | zone + trip length + saved persons → policy → payment → PDF + QR |
-| `orange_card`, `foreign_workers`, `medical_liability` | no | request | form + attachments → staff reply (price offer / completed / rejected) |
+| `vitality` | yes | request | card التأمين الصحي; number of people to insure + proof of identity → staff reply |
+| `medical_liability` | yes | request | card التأمين الصحي → المسؤولية الطبية → فردي: specialty (list), workplace, cover limit |
+| `medical_liability_group` | yes | request | … → جماعي: facility name, doctors, surgeons, foreign doctors, cover of 1/2/3 years |
+| `orange_card`, `foreign_workers` | no | request | form + attachments → staff reply (price offer / completed / rejected) |
+
+**Product cards** (`groups` in `config/products.php`, names in `products.groups.*`, `GET /product-groups`):
+a product with `group` sits in that card instead of having its own on the home screen; a card can sit in
+another (`parent`). Today: **التأمين الصحي** (`health`) holds Vitality and **المسؤولية الطبية** (`medical`),
+which holds فردي and جماعي. A card shows only while one of its products is offered; `/products` gives each
+product its `group`.
+
+**Choice fields** (`type: select` with `options`): the app shows a list (specialty: every medical specialty,
+dentist, pharmacist and "other"; cover: one, two or three years). Answers are stored as the option code
+(e.g. `general_surgery`) and shown with their label (`products.options.<field>.<option>`); older free-text
+answers show as typed.
 
 **Unified motor policy** (وثيقة تأمين المركبات الآلية الموحدة): the compulsory cover plus part of the
 supplementary cover (third-party property up to 10,000 LYD, deductible 1,000 LYD), one year. Coverage type

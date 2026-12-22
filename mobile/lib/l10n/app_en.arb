@@ -48,6 +48,8 @@
   "startDate": "Start date",
   "endDate": "End date",
   "issuedAt": "Issue date",
+  "coverStartsAt": "Cover begins",
+  "coverStartsLater": "Cover has not begun yet",
   "premium": "Premium",
   "vehicle": "Vehicle",
   "policyDetails": "Policy details",

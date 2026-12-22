@@ -27,7 +27,7 @@ class InsuranceRequestResource extends JsonResource
                 fn (string $key) => [
                     'key' => $key,
                     'label' => $catalog->fieldLabel($key),
-                    'value' => (string) $this->details[$key],
+                    'value' => $catalog->displayValue($this->product, $key, $this->details[$key]),
                 ],
                 array_keys($this->details ?? []),
             )),

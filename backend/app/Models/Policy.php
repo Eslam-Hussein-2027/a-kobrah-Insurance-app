@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property PolicyStatus $status
  * @property string|null $pdf_path
  * @property CarbonImmutable|null $issued_at
+ * @property CarbonImmutable|null $effective_at when cover begins (see effectiveFrom())
  * @property string|null $regulator_policy_id GUID at the authority (cancel / edit)
  * @property string|null $regulator_policy_no official printed number, e.g. LISA-YH4P-C5XC-M45R-X2VV
  * @property RegulatorStatus|null $regulator_status
@@ -68,6 +69,7 @@ class Policy extends Model
         'status',
         'pdf_path',
         'issued_at',
+        'effective_at',
         'regulator_policy_id',
         'regulator_policy_no',
         'regulator_status',
@@ -95,6 +97,7 @@ class Policy extends Model
             'pricing_snapshot' => 'array',
             'status' => PolicyStatus::class,
             'issued_at' => 'datetime',
+            'effective_at' => 'datetime',
             'regulator_status' => RegulatorStatus::class,
             'regulator_attempts' => 'integer',
             'regulator_attempted_at' => 'datetime',
@@ -170,6 +173,45 @@ class Policy extends Model
         }
 
         return $this->coverageType?->localizedName() ?? $this->product->label();
+    }
+
+    /**
+     * Start of the policy period: noon of the start date for motor policies (the policy reads
+     * "من ظهر يوم …"), the start of the day for travel.
+     */
+    public function periodStart(): CarbonImmutable
+    {
+        $start = CarbonImmutable::parse($this->start_date->toDateString());
+
+        return $this->isTravel() ? $start : $start->setTime(12, 0);
+    }
+
+    /**
+     * Issuance happening now: the issue time, and when cover begins. Company rule: cover begins
+     * insurance.policy.activation_delay_hours after issuance at the earliest, and never before the
+     * period starts. Call once the start date is final.
+     *
+     * @return array{issued_at: CarbonImmutable, effective_at: CarbonImmutable}
+     */
+    public function issuanceTimes(): array
+    {
+        $issuedAt = CarbonImmutable::now();
+        $earliest = $issuedAt->addMinutes((int) round((float) config('insurance.policy.activation_delay_hours') * 60));
+        $start = $this->periodStart();
+
+        return ['issued_at' => $issuedAt, 'effective_at' => $earliest->greaterThan($start) ? $earliest : $start];
+    }
+
+    /** When cover begins (policies issued before the rule: from the start date, as they always were). */
+    public function effectiveFrom(): CarbonImmutable
+    {
+        return $this->effective_at ?? CarbonImmutable::parse($this->start_date->toDateString());
+    }
+
+    /** Issued, and its cover has begun (until it expires). */
+    public function coverHasStarted(): bool
+    {
+        return $this->isActive() && ! $this->effectiveFrom()->isFuture();
     }
 
     public function isActive(): bool

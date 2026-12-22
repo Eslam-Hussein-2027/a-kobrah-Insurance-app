@@ -28,6 +28,10 @@
         <td class="value">{{ $policy->end_date->format('Y-m-d') }}</td>
     </tr>
     <tr>
+        <td class="label">تبدأ التغطية<br><span class="en">Cover Starts</span></td>
+        <td class="value" colspan="3"><bdo dir="ltr">{{ $policy->effectiveFrom()->format('Y-m-d H:i') }}</bdo></td>
+    </tr>
+    <tr>
         <td class="label">القسط المدفوع<br><span class="en">Premium Paid</span></td>
         <td class="value">{{ $money }} {{ $currency_label }}</td>
         <td class="label">عدد المسافرين<br><span class="en">Travellers</span></td>

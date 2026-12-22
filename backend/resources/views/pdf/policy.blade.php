@@ -154,8 +154,14 @@
         <td class="v">{{ $preparedBy }}</td>
     </tr>
     <tr>
-        <td class="k">من ظهر يوم</td>
-        <td class="v"><bdo dir="ltr">{{ $date($policy->start_date) }} - 12:00</bdo> ظ</td>
+        @if ($policy->effective_at?->greaterThan($policy->periodStart()))
+            {{-- Paid on the start day: cover begins two hours after issuance (company rule). --}}
+            <td class="k">تبدأ التغطية</td>
+            <td class="v"><bdo dir="ltr">{{ $date($policy->effectiveFrom()) }} - {{ $policy->effectiveFrom()->format('H:i') }}</bdo></td>
+        @else
+            <td class="k">من ظهر يوم</td>
+            <td class="v"><bdo dir="ltr">{{ $date($policy->start_date) }} - 12:00</bdo> ظ</td>
+        @endif
         <td class="k">إلى ظهر يوم</td>
         <td class="v"><bdo dir="ltr">{{ $date($policy->end_date) }} - 12:00</bdo> ظ</td>
     </tr>

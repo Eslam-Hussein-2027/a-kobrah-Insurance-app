@@ -28,17 +28,23 @@ void main() {
             body: Padding(
               padding: const EdgeInsets.all(16),
               child: ProductGrid(
-                products: [
-                  _product('motor', 'التأمين الإجباري', 'car'),
-                  _product('travel', 'تأمين السفر', 'luggage'),
-                  _product('other', 'تأمين آخر', 'card'),
-                  _product('fourth', 'منتج رابع', 'card'),
+                entries: [
+                  for (final product in [
+                    _product('motor', 'التأمين الإجباري', 'car'),
+                    _product('travel', 'تأمين السفر', 'luggage'),
+                    _product('other', 'تأمين آخر', 'card'),
+                  ])
+                    CatalogEntry.product(product),
+                  CatalogEntry.group(
+                    const ProductGroup(code: 'health', name: 'التأمين الصحي', description: '', icon: 'health'),
+                  ),
                 ],
               ),
             ),
           ),
         ),
         GoRoute(path: '/products/:code', builder: (_, state) => Text('page ${state.pathParameters['code']}')),
+        GoRoute(path: '/groups/:code', builder: (_, state) => Text('group ${state.pathParameters['code']}')),
       ],
     );
     await tester.pumpWidget(
@@ -64,5 +70,12 @@ void main() {
     await tester.tap(find.text('تأمين السفر'));
     await tester.pumpAndSettle();
     expect(find.text('page travel'), findsOneWidget);
+
+    // A card holding several products opens its own page.
+    router.go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('التأمين الصحي'));
+    await tester.pumpAndSettle();
+    expect(find.text('group health'), findsOneWidget);
   });
 }

@@ -185,7 +185,8 @@ class PolicyService
 
     /**
      * Move a paid policy to ACTIVE and queue its PDF (or, in live mode, to ISSUING at the authority).
-     * If payment arrived after the requested start date, coverage starts today (full term preserved).
+     * If payment arrived after the requested start date, coverage starts today (full term preserved),
+     * and in any case not before the activation delay has passed (Policy::issuanceTimes()).
      */
     public function activate(Policy $policy): Policy
     {
@@ -218,17 +219,13 @@ class PolicyService
         }
 
         $today = CarbonImmutable::today();
-        $attributes = [
-            'status' => PolicyStatus::Active,
-            'issued_at' => now(),
-        ];
 
         if ($policy->start_date->lt($today)) {
-            $attributes['start_date'] = $today;
-            $attributes['end_date'] = $this->endDateFor($policy, $today);
+            $policy->forceFill(['start_date' => $today, 'end_date' => $this->endDateFor($policy, $today)]);
         }
 
-        $policy->update($attributes);
+        // Cover begins two hours after issuance at the earliest (company rule).
+        $policy->forceFill(['status' => PolicyStatus::Active, ...$policy->issuanceTimes()])->save();
 
         GeneratePolicyPdf::dispatch($policy->id)->afterCommit();
 

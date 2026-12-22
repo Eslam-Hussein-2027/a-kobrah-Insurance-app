@@ -135,7 +135,15 @@ export interface RegulatorState {
   issuing: { total: number; failed: number; unknown: number };
 }
 
-export type ProductCode = 'motor' | 'unified_motor' | 'travel' | 'orange_card' | 'foreign_workers' | 'medical_liability';
+export type ProductCode =
+  | 'motor'
+  | 'unified_motor'
+  | 'travel'
+  | 'orange_card'
+  | 'foreign_workers'
+  | 'vitality'
+  | 'medical_liability'
+  | 'medical_liability_group';
 
 export interface Traveller {
   /** Three names and surname, as on the passport. */
@@ -163,6 +171,8 @@ export interface AdminPolicy {
   premium: string;
   currency: string;
   issued_at: string | null;
+  /** When cover begins: two hours after issuance at the earliest (company rule). */
+  effective_at?: string | null;
   customer: { id: number; name: string; phone: string; national_id: string | null } | null;
   /** Motor only. */
   vehicle?: Vehicle | null;

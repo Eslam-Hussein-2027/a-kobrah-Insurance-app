@@ -212,7 +212,7 @@ class EuroAssistIssuer
             'euroassist_policy_no' => $number ?? $policy->euroassist_policy_no,
             'euroassist_error' => null,
             'status' => PolicyStatus::Active,
-            'issued_at' => now(),
+            ...$policy->issuanceTimes(),
             'pdf_path' => null,
         ])->save();
 

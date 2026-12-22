@@ -13,7 +13,7 @@ class CatalogTest extends TestCase
     {
         $this->getJson('/api/v1/products')
             ->assertOk()
-            ->assertJsonCount(3, 'data')
+            ->assertJsonCount(6, 'data')
             ->assertJsonPath('data.0.code', 'motor')
             ->assertJsonPath('data.0.name', 'التأمين الإجباري')
             ->assertJsonPath('data.0.issuance', 'instant')
@@ -24,7 +24,64 @@ class CatalogTest extends TestCase
             ->assertJsonPath('data.1.issuance', 'instant')
             ->assertJsonPath('data.1.icon', 'car')
             ->assertJsonPath('data.2.code', 'travel')
-            ->assertJsonPath('data.2.issuance', 'instant');
+            ->assertJsonPath('data.2.issuance', 'instant')
+            ->assertJsonPath('data.2.group', null)
+            ->assertJsonPath('data.3.code', 'vitality')
+            ->assertJsonPath('data.3.issuance', 'request')
+            ->assertJsonPath('data.3.group', 'health')
+            ->assertJsonPath('data.4.code', 'medical_liability')
+            ->assertJsonPath('data.4.group', 'medical')
+            ->assertJsonPath('data.5.code', 'medical_liability_group')
+            ->assertJsonPath('data.5.name', 'المسؤولية الطبية - جماعي')
+            ->assertJsonPath('data.5.group', 'medical');
+    }
+
+    public function test_health_products_sit_in_cards(): void
+    {
+        $this->getJson('/api/v1/product-groups')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.code', 'health')
+            ->assertJsonPath('data.0.name', 'التأمين الصحي')
+            ->assertJsonPath('data.0.icon', 'health')
+            ->assertJsonPath('data.0.parent', null)
+            ->assertJsonPath('data.1.code', 'medical')
+            ->assertJsonPath('data.1.name', 'المسؤولية الطبية')
+            ->assertJsonPath('data.1.parent', 'health');
+    }
+
+    public function test_a_card_shows_only_while_one_of_its_products_is_offered(): void
+    {
+        config(['products.offered' => ['motor', 'vitality']]);
+
+        $this->getJson('/api/v1/product-groups')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.code', 'health');
+
+        config(['products.offered' => ['motor', 'travel']]);
+
+        $this->getJson('/api/v1/product-groups')->assertJsonCount(0, 'data');
+    }
+
+    public function test_choice_fields_list_their_options(): void
+    {
+        $products = collect($this->getJson('/api/v1/products')->json('data'))->keyBy('code');
+
+        $specialty = $products['medical_liability']['fields'][0];
+        $this->assertSame('select', $specialty['type']);
+        $this->assertContains(['value' => 'general_surgery', 'label' => 'جراحة عامة'], $specialty['options']);
+        $this->assertContains(['value' => 'pulmonology', 'label' => 'صدرية'], $specialty['options']);
+        $this->assertContains(['value' => 'pharmacist', 'label' => 'صيدلي'], $specialty['options']);
+
+        $years = collect($products['medical_liability_group']['fields'])->firstWhere('key', 'coverage_years');
+        $this->assertSame([
+            ['value' => '1', 'label' => 'سنة واحدة'],
+            ['value' => '2', 'label' => 'سنتان'],
+            ['value' => '3', 'label' => 'ثلاث سنوات'],
+        ], $years['options']);
+
+        // Other fields carry no options.
+        $this->assertArrayNotHasKey('options', $products['medical_liability']['fields'][1]);
     }
 
     public function test_a_request_product_lists_its_form_fields_and_documents(): void

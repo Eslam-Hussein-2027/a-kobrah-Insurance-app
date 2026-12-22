@@ -227,7 +227,7 @@ class RegulatorIssuer
             'regulator_status' => RegulatorStatus::Issued,
             'regulator_error' => null,
             'status' => PolicyStatus::Active,
-            'issued_at' => now(),
+            ...$policy->issuanceTimes(),
             'pdf_path' => null,
         ])->save();
 

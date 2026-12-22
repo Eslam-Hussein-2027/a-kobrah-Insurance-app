@@ -147,6 +147,8 @@ class Policy {
     required this.canDownloadPdf,
     this.verificationUrl,
     this.issuedAt,
+    this.effectiveAt,
+    this.startsMessage,
     this.reference,
     this.official = false,
     this.issuingMessage,
@@ -170,6 +172,8 @@ class Policy {
       endDate: json['end_date'] as String,
       premium: json['premium'].toString(),
       issuedAt: json['issued_at'] as String?,
+      effectiveAt: json['effective_at'] as String?,
+      startsMessage: json['starts_message'] as String?,
       canDownloadPdf: json['can_download_pdf'] == true,
       verificationUrl: json['verification_url'] as String?,
       reference: json['reference'] as String?,
@@ -213,6 +217,12 @@ class Policy {
   final String endDate;
   final String premium;
   final String? issuedAt;
+
+  /// When cover begins (issued policies): two hours after issuance at the earliest.
+  final String? effectiveAt;
+
+  /// Issued, cover not begun yet: when it begins (localized by the server).
+  final String? startsMessage;
   final bool canDownloadPdf;
 
   /// Same signed link as the QR printed on the policy (issued policies only).

@@ -46,6 +46,15 @@ String formatDateIn(String languageCode, String isoDate) {
   return '${local.day} ${months[local.month - 1]} ${local.year}';
 }
 
+/// "2026-12-22T14:30:00+02:00" → "22 ديسمبر 2026 - 14:30", in the phone's time zone.
+String formatDateTime(BuildContext context, String isoDateTime) {
+  final date = DateTime.tryParse(isoDateTime);
+  if (date == null) return isoDateTime;
+  final local = date.toLocal();
+  final time = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  return '${formatDate(context, isoDateTime)} - $time';
+}
+
 /// API date format.
 String isoDate(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';

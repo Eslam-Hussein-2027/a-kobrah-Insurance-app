@@ -84,7 +84,9 @@ return [
         'travel' => 'Travel',
         'orange_card' => 'Orange Card',
         'foreign_workers' => 'Foreign workers',
-        'medical_liability' => 'Medical liability',
+        'vitality' => 'Vitality',
+        'medical_liability' => 'Medical liability - individual',
+        'medical_liability_group' => 'Medical liability - group',
     ],
 
     'gender' => [

@@ -52,6 +52,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware('throttle:public')->group(function () {
         Route::get('coverage-types', [CoverageTypeController::class, 'index'])->name('coverage-types.index');
         Route::get('products', [CatalogController::class, 'products'])->name('products.index');
+        Route::get('product-groups', [CatalogController::class, 'groups'])->name('products.groups');
         Route::get('company', [CatalogController::class, 'company'])->name('company.show');
     });
 

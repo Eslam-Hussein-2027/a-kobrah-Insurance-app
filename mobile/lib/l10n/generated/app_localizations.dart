@@ -380,6 +380,18 @@ abstract class AppLocalizations {
   /// **'تاريخ الإصدار'**
   String get issuedAt;
 
+  /// No description provided for @coverStartsAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبدأ التغطية'**
+  String get coverStartsAt;
+
+  /// No description provided for @coverStartsLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تبدأ التغطية بعد'**
+  String get coverStartsLater;
+
   /// No description provided for @premium.
   ///
   /// In ar, this message translates to:

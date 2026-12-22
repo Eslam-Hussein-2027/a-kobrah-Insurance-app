@@ -146,6 +146,7 @@ return [
         'not_pending' => 'This policy is not awaiting payment.',
         'kyc_required' => 'Complete your personal information (national number, identity document and driving license images) before issuing a policy.',
         'overlap' => 'This vehicle already has an active or pending policy for the same period.',
+        'starts_at' => 'The policy is issued; cover begins at :time on :date.',
     ],
 
 ];

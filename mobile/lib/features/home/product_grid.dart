@@ -5,12 +5,12 @@ import '../../core/theme.dart';
 import '../catalog/catalog_models.dart';
 import '../catalog/product_icon.dart';
 
-/// The home screen's products: small cards, three to a row, each with its line icon and name.
-/// A short last row stays centred.
+/// The home screen's products and product cards (e.g. التأمين الصحي): small cards, three to a row,
+/// each with its line icon and name. A short last row stays centred.
 class ProductGrid extends StatelessWidget {
-  const ProductGrid({super.key, required this.products});
+  const ProductGrid({super.key, required this.entries});
 
-  final List<Product> products;
+  final List<CatalogEntry> entries;
 
   static const _spacing = 10.0;
 
@@ -27,10 +27,10 @@ class ProductGrid extends StatelessWidget {
             spacing: _spacing,
             runSpacing: _spacing,
             children: [
-              for (final product in products)
+              for (final entry in entries)
                 SizedBox(
                   width: width,
-                  child: _ProductCard(product: product),
+                  child: _ProductCard(entry: entry),
                 ),
             ],
           ),
@@ -41,9 +41,9 @@ class ProductGrid extends StatelessWidget {
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product});
+  const _ProductCard({required this.entry});
 
-  final Product product;
+  final CatalogEntry entry;
 
   static const _iconSize = 36.0;
   static const _fontSize = 14.0;
@@ -51,7 +51,7 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lineIcon = productLineIcon(product.code);
+    final lineIcon = productLineIcon(entry.code);
     // Room for two lines in every card, so the cards in a row are the same height.
     final textHeight = MediaQuery.textScalerOf(context).scale(_fontSize) * _lineHeight * 2 + 2;
 
@@ -68,7 +68,7 @@ class _ProductCard extends StatelessWidget {
           side: const BorderSide(color: AppColors.border),
         ),
         child: InkWell(
-          onTap: () => context.push('/products/${product.code}'),
+          onTap: () => context.push(entry.route),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
             child: Column(
@@ -77,15 +77,15 @@ class _ProductCard extends StatelessWidget {
                 SizedBox.square(
                   dimension: _iconSize,
                   child: lineIcon != null
-                      ? Image.asset(lineIcon, color: AppColors.navy, semanticLabel: product.name)
-                      : Icon(productIcon(product.icon), color: AppColors.navy, size: _iconSize - 4),
+                      ? Image.asset(lineIcon, color: AppColors.navy, semanticLabel: entry.name)
+                      : Icon(productIcon(entry.icon), color: AppColors.navy, size: _iconSize - 4),
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
                   height: textHeight,
                   child: Center(
                     child: Text(
-                      product.name,
+                      entry.name,
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

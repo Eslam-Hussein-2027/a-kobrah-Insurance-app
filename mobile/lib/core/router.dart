@@ -9,6 +9,7 @@ import '../features/auth/phone_code_screen.dart';
 import '../features/auth/register_screen.dart';
 import '../features/auth/reset_password_screen.dart';
 import '../features/auth/splash_screen.dart';
+import '../features/catalog/group_screen.dart';
 import '../features/catalog/product_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/account/about_app_screen.dart';
@@ -90,6 +91,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'products/:code',
             builder: (_, state) => ProductScreen(code: state.pathParameters['code']!),
+          ),
+          // A card holding several products (التأمين الصحي, المسؤولية الطبية).
+          GoRoute(
+            path: 'groups/:code',
+            builder: (_, state) => GroupScreen(code: state.pathParameters['code']!),
           ),
 
           // Compulsory motor insurance, and the unified policy (?coverage=UNIFIED)

@@ -94,6 +94,11 @@ export function PolicyDetailsPage() {
           <Field label="تاريخ الإصدار">
             <span className="ltr">{formatDateTime(p.issued_at)}</span>
           </Field>
+          {p.effective_at && (
+            <Field label="تبدأ التغطية">
+              <span className="ltr">{formatDateTime(p.effective_at)}</span>
+            </Field>
+          )}
           <Field label="القسط">
             <span className="whitespace-nowrap text-base text-navy">{formatMoney(p.premium)}</span>
           </Field>

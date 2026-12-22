@@ -19,7 +19,12 @@ enum InsuranceProduct: string
     case Travel = 'travel';
     case OrangeCard = 'orange_card';
     case ForeignWorkers = 'foreign_workers';
+    /** Health insurance (card التأمين الصحي). */
+    case Vitality = 'vitality';
+    /** Medical liability of one practitioner (فردي). */
     case MedicalLiability = 'medical_liability';
+    /** Medical liability of a hospital, clinic or medical centre (جماعي). */
+    case MedicalLiabilityGroup = 'medical_liability_group';
 
     public static function translationGroup(): string
     {
@@ -30,6 +35,14 @@ enum InsuranceProduct: string
     public function isInstant(): bool
     {
         return (bool) config("products.items.{$this->value}.instant", false);
+    }
+
+    /** Code of the card this product sits in (config products.groups), or null for its own home card. */
+    public function group(): ?string
+    {
+        $group = config("products.items.{$this->value}.group");
+
+        return is_string($group) && $group !== '' ? $group : null;
     }
 
     /** Switched on in config/products.php (offered). */

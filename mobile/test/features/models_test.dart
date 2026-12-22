@@ -85,6 +85,37 @@ void main() {
     expect(policy.verificationUrl, endsWith('/POL-2026-000002/0123456789abcdef0123'));
   });
 
+  test('Policy knows when cover begins: two hours after issuance at the earliest', () {
+    final policy = Policy.fromJson({
+      'id': 3,
+      'policy_no': 'POL-2026-000003',
+      'status': {'value': 'ACTIVE', 'label': 'سارية'},
+      'start_date': '2026-12-22',
+      'end_date': '2027-01-05',
+      'premium': '85.00',
+      'issued_at': '2026-12-22T10:00:00+02:00',
+      'effective_at': '2026-12-22T12:00:00+02:00',
+      'cover_started': false,
+      'starts_message': 'صدرت الوثيقة، وتبدأ التغطية الساعة 12:00 يوم 2026-12-22.',
+      'can_download_pdf': true,
+    });
+
+    expect(policy.effectiveAt, '2026-12-22T12:00:00+02:00');
+    expect(policy.startsMessage, contains('12:00'));
+
+    final older = Policy.fromJson({
+      'id': 4,
+      'policy_no': 'POL-2026-000004',
+      'status': {'value': 'ACTIVE', 'label': 'سارية'},
+      'start_date': '2026-11-05',
+      'end_date': '2027-11-04',
+      'premium': '1452.00',
+      'can_download_pdf': true,
+    });
+    expect(older.effectiveAt, isNull);
+    expect(older.startsMessage, isNull);
+  });
+
   test('Quote parses factor breakdown', () {
     final quote = Quote.fromJson({
       'base_price': '1200.00',

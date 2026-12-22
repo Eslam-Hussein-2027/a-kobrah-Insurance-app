@@ -84,7 +84,9 @@ return [
         'travel' => 'تأمين السفر',
         'orange_card' => 'البطاقة البرتقالية',
         'foreign_workers' => 'العمالة الوافدة',
-        'medical_liability' => 'المسؤولية الطبية',
+        'vitality' => 'Vitality',
+        'medical_liability' => 'المسؤولية الطبية - فردي',
+        'medical_liability_group' => 'المسؤولية الطبية - جماعي',
     ],
 
     'gender' => [

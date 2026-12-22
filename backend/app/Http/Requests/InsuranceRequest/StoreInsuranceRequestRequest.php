@@ -116,7 +116,7 @@ class StoreInsuranceRequestRequest extends ApiRequest
     }
 
     /**
-     * @param  array{key: string, type: string, required: bool, min?: int|float, max?: int|float}  $field
+     * @param  array{key: string, type: string, required: bool, min?: int|float, max?: int|float, options?: list<int|string>}  $field
      * @return list<mixed>
      */
     private function fieldRules(array $field): array
@@ -128,6 +128,7 @@ class StoreInsuranceRequestRequest extends ApiRequest
             'number' => ['numeric'],
             'date' => ['date_format:Y-m-d', 'after_or_equal:today'],
             'vehicle' => ['integer', Rule::exists('vehicles', 'id')->where('user_id', $this->user()?->id)],
+            'select' => ['string', Rule::in(app(ProductCatalog::class)->options($field))],
             default => ['string'],
         }];
 

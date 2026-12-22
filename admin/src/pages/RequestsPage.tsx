@@ -5,6 +5,7 @@ import { Card, EmptyState, ErrorState, Input, Loading, PageHeader, Pagination, S
 import { api } from '../lib/api';
 import { formatDateTime } from '../lib/format';
 import { useDebounced, useUrlFilters } from '../lib/hooks';
+import { useOfferedProducts } from '../lib/products';
 import type { InsuranceRequest } from '../lib/types';
 
 const TABS = [
@@ -16,16 +17,13 @@ const TABS = [
   { value: 'REJECTED', label: 'مرفوضة' },
 ];
 
-const PRODUCTS = [
-  { value: '', label: 'كل المنتجات' },
-  { value: 'orange_card', label: 'البطاقة البرتقالية' },
-  { value: 'foreign_workers', label: 'العمالة الوافدة' },
-  { value: 'medical_liability', label: 'المسؤولية الطبية' },
-];
 
 /** Requests for products that staff price and issue manually. */
 export function RequestsPage() {
   const { values, page, set } = useUrlFilters(['status', 'product', 'search'] as const);
+  // Products handled by request that the app offers (Vitality, المسؤولية الطبية - فردي / جماعي ...).
+  const { onRequest } = useOfferedProducts();
+  const products = [{ value: '', label: 'كل المنتجات' }, ...onRequest.map((p) => ({ value: p.code, label: p.name }))];
   const [search, setSearch] = useState(values.search);
   const debounced = useDebounced(search);
 
@@ -68,7 +66,7 @@ export function RequestsPage() {
                 onChange={(e) => set('product', e.target.value)}
                 className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm"
               >
-                {PRODUCTS.map((p) => (
+                {products.map((p) => (
                   <option key={p.value} value={p.value}>
                     {p.label}
                   </option>

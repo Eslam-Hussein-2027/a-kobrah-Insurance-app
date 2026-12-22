@@ -33,6 +33,19 @@ class PolicyResource extends JsonResource
             'premium' => Money::format($this->premium),
             'currency' => config('insurance.currency'),
             'issued_at' => $this->issued_at?->toIso8601String(),
+            // When cover begins (issued policies): never before the period, and at the earliest
+            // two hours after issuance (company rule).
+            'effective_at' => $this->when($this->issued_at !== null, fn () => $this->effectiveFrom()->toIso8601String(), null),
+            'cover_started' => $this->coverHasStarted(),
+            // Issued, cover not begun yet: when it begins, in the company's time zone.
+            'starts_message' => $this->when(
+                $this->isActive() && ! $this->coverHasStarted(),
+                fn () => __('messages.policy.starts_at', [
+                    'time' => $this->effectiveFrom()->format('H:i'),
+                    'date' => $this->effectiveFrom()->format('Y-m-d'),
+                ]),
+                null,
+            ),
             'previous_policy_id' => $this->previous_policy_id,
             // Motor only.
             'vehicle' => $this->when($this->vehicle_id !== null, fn () => new VehicleResource($this->whenLoaded('vehicle')), null),

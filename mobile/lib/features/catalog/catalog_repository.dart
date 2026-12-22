@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/api/api_exception.dart';
 import '../../core/locale_controller.dart';
 import 'catalog_models.dart';
 
@@ -11,6 +12,9 @@ class CatalogRepository {
 
   Future<List<Product>> products() async =>
       ((await _api.get('/products'))['data'] as List).cast<Json>().map(Product.fromJson).toList();
+
+  Future<List<ProductGroup>> groups() async =>
+      ((await _api.get('/product-groups'))['data'] as List).cast<Json>().map(ProductGroup.fromJson).toList();
 
   Future<CompanyInfo> company() async => CompanyInfo.fromJson((await _api.get('/company'))['data'] as Json);
 }
@@ -26,6 +30,25 @@ final productsProvider = FutureProvider<List<Product>>((ref) {
 final productProvider = FutureProvider.family<Product?, String>((ref, code) async {
   final products = await ref.watch(productsProvider.future);
   return products.where((p) => p.code == code).firstOrNull;
+});
+
+/// Cards that hold several products (التأمين الصحي, المسؤولية الطبية).
+final productGroupsProvider = FutureProvider<List<ProductGroup>>((ref) {
+  ref.watch(localeProvider);
+  return ref.watch(catalogRepositoryProvider).groups();
+});
+
+/// Products arranged in their cards. Without the cards (an older server) every product
+/// shows on its own.
+final catalogMenuProvider = FutureProvider<CatalogMenu>((ref) async {
+  final products = await ref.watch(productsProvider.future);
+  List<ProductGroup> groups;
+  try {
+    groups = await ref.watch(productGroupsProvider.future);
+  } on ApiException {
+    groups = const [];
+  }
+  return CatalogMenu(products, groups);
 });
 
 final companyProvider = FutureProvider<CompanyInfo>((ref) {

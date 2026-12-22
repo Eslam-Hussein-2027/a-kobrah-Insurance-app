@@ -40,7 +40,8 @@ class DashboardTab extends ConsumerWidget {
           ref
             ..invalidate(policiesProvider)
             ..invalidate(vehiclesProvider)
-            ..invalidate(productsProvider);
+            ..invalidate(productsProvider)
+            ..invalidate(productGroupsProvider);
           await ref.read(policiesProvider.future);
         },
         child: ListView(
@@ -95,9 +96,11 @@ class DashboardTab extends ConsumerWidget {
               ),
             ),
             AsyncView(
-              value: ref.watch(productsProvider),
-              onRetry: () => ref.invalidate(productsProvider),
-              builder: (products) => ProductGrid(products: products),
+              value: ref.watch(catalogMenuProvider),
+              onRetry: () => ref
+                ..invalidate(productsProvider)
+                ..invalidate(productGroupsProvider),
+              builder: (menu) => ProductGrid(entries: menu.home),
             ),
             const SizedBox(height: 14),
             const _QuickTools(),
@@ -149,6 +152,7 @@ class _PolicyCard extends StatelessWidget {
     final totalDays = DateTime.parse(policy.endDate).difference(DateTime.parse(policy.startDate)).inDays + 1;
     final remaining = totalDays <= 0 ? 0.0 : (daysLeft / totalDays).clamp(0.0, 1.0);
     final vehicle = policy.vehicle;
+    final started = policy.startsMessage == null;
     const faded = Color(0xC7FFFFFF);
 
     return ClipRRect(
@@ -176,10 +180,14 @@ class _PolicyCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const CircleAvatar(radius: 3, backgroundColor: Color(0xFF6EDBA6)),
+                          // Issued, cover begins later (two hours after issuance at the earliest).
+                          CircleAvatar(
+                            radius: 3,
+                            backgroundColor: started ? const Color(0xFF6EDBA6) : const Color(0xFFFFC857),
+                          ),
                           const SizedBox(width: 6),
                           Text(
-                            policy.statusLabel,
+                            started ? policy.statusLabel : l10n.coverStartsLater,
                             style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         ],

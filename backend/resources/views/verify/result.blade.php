@@ -8,6 +8,7 @@
         \App\Services\Policy\PolicyVerificationService::EXPIRED => ['tone' => 'wait', 'icon' => '!', 'title' => 'الوثيقة منتهية'],
         \App\Services\Policy\PolicyVerificationService::CANCELLED => ['tone' => 'bad', 'icon' => '✕', 'title' => 'الوثيقة ملغاة'],
         \App\Services\Policy\PolicyVerificationService::NOT_ACTIVE => ['tone' => 'muted', 'icon' => '…', 'title' => 'الوثيقة غير مفعّلة'],
+        \App\Services\Policy\PolicyVerificationService::STARTS_LATER => ['tone' => 'wait', 'icon' => '…', 'title' => 'الوثيقة صادرة ولم تبدأ تغطيتها بعد'],
         default => null,
     };
 @endphp
@@ -31,6 +32,9 @@
             <div class="row"><span>نوع التأمين</span><span>{{ $policy->displayName() }}</span></div>
             <div class="row"><span>تاريخ البداية</span><span class="ltr">{{ $policy->start_date->format('Y-m-d') }}</span></div>
             <div class="row"><span>تاريخ النهاية</span><span class="ltr">{{ $policy->end_date->format('Y-m-d') }}</span></div>
+            @if (($status ?? null) === \App\Services\Policy\PolicyVerificationService::STARTS_LATER)
+                <div class="row"><span>تبدأ التغطية</span><span class="ltr">{{ $policy->effectiveFrom()->format('Y-m-d H:i') }}</span></div>
+            @endif
             @if ($policy->isTravel())
                 @foreach ($policy->travellers as $traveller)
                     <div class="row"><span>المسافر {{ $loop->iteration }}</span><span>{{ \App\Support\PersonName::mask($traveller->full_name) }}</span></div>

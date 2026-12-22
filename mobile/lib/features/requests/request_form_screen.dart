@@ -58,7 +58,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
   };
   final _notes = TextEditingController();
 
-  /// Dates and vehicles chosen with pickers.
+  /// Dates, vehicles and choices picked from a list.
   final Map<String, String> _picked = {};
   final Map<String, XFile> _documents = {};
   bool _sending = false;
@@ -66,7 +66,9 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
   Map<String, String?> _errors = const {};
 
   static bool _isTyped(ProductField field) =>
-      field.type != ProductFieldType.date && field.type != ProductFieldType.vehicle;
+      field.type != ProductFieldType.date &&
+      field.type != ProductFieldType.vehicle &&
+      field.type != ProductFieldType.select;
 
   @override
   void dispose() {
@@ -216,6 +218,26 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
               DropdownMenuItem(
                 value: vehicle.id.toString(),
                 child: Text('${vehicle.title} ${vehicle.year} · ${vehicle.plateNo}'),
+              ),
+          ],
+          onChanged: (value) => setState(() {
+            if (value != null) _picked[field.key] = value;
+          }),
+        );
+      case ProductFieldType.select:
+        return DropdownButtonFormField<String>(
+          initialValue: _picked[field.key],
+          isExpanded: true,
+          menuMaxHeight: 420,
+          decoration: InputDecoration(
+            labelText: label,
+            errorText: _errors[field.key] ?? (missing ? l10n.requiredField : null),
+          ),
+          items: [
+            for (final option in field.options)
+              DropdownMenuItem(
+                value: option.value,
+                child: Text(option.label, overflow: TextOverflow.ellipsis),
               ),
           ],
           onChanged: (value) => setState(() {

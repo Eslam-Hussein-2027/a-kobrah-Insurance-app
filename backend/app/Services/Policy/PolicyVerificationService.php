@@ -28,6 +28,9 @@ class PolicyVerificationService
 
     public const NOT_ACTIVE = 'not_active';
 
+    /** Issued and paid; cover begins later (start date ahead, or within the hours after issuance). */
+    public const STARTS_LATER = 'starts_later';
+
     private const TOKEN_LENGTH = 20;
 
     /**
@@ -80,8 +83,9 @@ class PolicyVerificationService
             $policy->status === PolicyStatus::Cancelled => self::CANCELLED,
             $policy->status === PolicyStatus::Expired,
             $policy->status === PolicyStatus::Active && $policy->end_date->lt($today) => self::EXPIRED,
-            $policy->status === PolicyStatus::Active && $policy->start_date->lte($today) => self::VALID,
-            default => self::NOT_ACTIVE, // awaiting payment, or coverage starts later
+            $policy->coverHasStarted() => self::VALID,
+            $policy->isActive() => self::STARTS_LATER,
+            default => self::NOT_ACTIVE, // awaiting payment or being issued
         };
     }
 

@@ -38,6 +38,8 @@ class AdminPolicyResource extends JsonResource
             'premium' => Money::format($this->premium),
             'currency' => config('insurance.currency'),
             'issued_at' => $this->issued_at?->toIso8601String(),
+            // When cover begins: two hours after issuance at the earliest (company rule).
+            'effective_at' => $this->issued_at !== null ? $this->effectiveFrom()->toIso8601String() : null,
             'customer' => $customer ? [
                 'id' => $customer->id,
                 'name' => $customer->name,

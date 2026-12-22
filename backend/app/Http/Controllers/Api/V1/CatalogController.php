@@ -17,6 +17,12 @@ class CatalogController extends Controller
         return ApiResponse::success($catalog->all());
     }
 
+    /** Cards that hold several products (التأمين الصحي, المسؤولية الطبية). */
+    public function groups(ProductCatalog $catalog): JsonResponse
+    {
+        return ApiResponse::success($catalog->groups());
+    }
+
     public function company(): JsonResponse
     {
         $company = (array) config('insurance.company');

@@ -23,7 +23,7 @@ class InsuranceRequestFactory extends Factory
             'kind' => InsuranceRequestKind::Quote,
             'status' => InsuranceRequestStatus::Submitted,
             'details' => [
-                'specialty' => 'طب الأسنان',
+                'specialty' => 'dentistry',
                 'workplace' => 'عيادة خاصة - بنغازي',
                 'coverage_limit' => '500000',
             ],

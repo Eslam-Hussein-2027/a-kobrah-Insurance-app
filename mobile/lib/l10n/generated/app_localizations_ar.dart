@@ -160,6 +160,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get issuedAt => 'تاريخ الإصدار';
 
   @override
+  String get coverStartsAt => 'تبدأ التغطية';
+
+  @override
+  String get coverStartsLater => 'لم تبدأ التغطية بعد';
+
+  @override
   String get premium => 'القسط';
 
   @override

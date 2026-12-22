@@ -54,13 +54,44 @@ return [
         ],
     ],
 
-    'medical_liability' => [
-        'title' => 'تأمين المسؤولية الطبية',
-        'description' => 'حماية الأطباء والمرافق الصحية من مطالبات الأخطاء المهنية.',
+    'vitality' => [
+        'title' => 'التأمين الصحي Vitality',
+        'description' => 'برنامج تأمين صحي لك ولأسرتك. أرسل طلبك وسيتواصل معك فريق الشركة بالتفاصيل والسعر.',
         'covers' => [
-            'التعويضات المستحقة للمرضى',
+            'تأمين صحي للفرد أو للأسرة',
+            'يتواصل معك موظف الشركة بالسعر والتفاصيل',
+        ],
+    ],
+
+    'medical_liability' => [
+        'title' => 'تأمين المسؤولية الطبية - فردي',
+        'description' => 'للطبيب بجميع التخصصات، وطبيب الأسنان، والصيدلي: حماية من مطالبات الأخطاء المهنية.',
+        'covers' => [
+            'التعويضات المستحقة للمرضى عن الأخطاء المهنية',
             'أتعاب الدفاع القانوني',
-            'تغطية الطبيب أو المنشأة الصحية',
+            'جميع التخصصات الطبية والصيادلة',
+        ],
+    ],
+
+    'medical_liability_group' => [
+        'title' => 'تأمين المسؤولية الطبية - جماعي',
+        'description' => 'للمستشفيات والمصحات والمراكز الطبية: تأمين أطباء الجهة كلهم بوثيقة واحدة.',
+        'covers' => [
+            'جميع أطباء الجهة وجراحيها، ومنهم الأطباء الأجانب',
+            'التعويضات المستحقة للمرضى وأتعاب الدفاع القانوني',
+            'مدة التغطية سنة أو سنتان أو ثلاث سنوات',
+        ],
+    ],
+
+    // Cards that hold several products (config products.groups).
+    'groups' => [
+        'health' => [
+            'name' => 'التأمين الصحي',
+            'description' => 'التأمين الصحي Vitality وتأمين المسؤولية الطبية للأطباء والمنشآت الصحية.',
+        ],
+        'medical' => [
+            'name' => 'المسؤولية الطبية',
+            'description' => 'اختر فردي للطبيب أو الصيدلي، أو جماعي للمستشفى أو المصحة أو المركز الطبي.',
         ],
     ],
 
@@ -75,6 +106,57 @@ return [
         'specialty' => 'التخصص',
         'workplace' => 'جهة العمل',
         'coverage_limit' => 'حد التغطية المطلوب (د.ل)',
+        'insured_count' => 'عدد الأشخاص المراد تأمينهم',
+        'entity_name' => 'اسم الجهة',
+        'doctors_count' => 'عدد الأطباء',
+        'surgeons_count' => 'عدد الجراحين',
+        'foreign_doctors_count' => 'عدد الأطباء الأجانب',
+        'coverage_years' => 'مدة التغطية',
+    ],
+
+    // Choices of the select fields: options.<field key>.<option>.
+    'options' => [
+        'specialty' => [
+            'general_practitioner' => 'طبيب عام',
+            'general_surgery' => 'جراحة عامة',
+            'internal_medicine' => 'باطنة',
+            'pediatrics' => 'أطفال',
+            'pulmonology' => 'صدرية',
+            'obstetrics_gynecology' => 'نساء وولادة',
+            'cardiology' => 'قلب',
+            'cardiothoracic_surgery' => 'جراحة القلب والصدر',
+            'orthopedics' => 'عظام',
+            'neurology' => 'مخ وأعصاب',
+            'neurosurgery' => 'جراحة المخ والأعصاب',
+            'ophthalmology' => 'عيون',
+            'ent' => 'أنف وأذن وحنجرة',
+            'dermatology' => 'جلدية',
+            'urology' => 'مسالك بولية',
+            'nephrology' => 'كلى',
+            'gastroenterology' => 'جهاز هضمي ومناظير',
+            'oncology' => 'أورام',
+            'endocrinology' => 'غدد صماء وسكري',
+            'rheumatology' => 'روماتيزم',
+            'psychiatry' => 'طب نفسي',
+            'anesthesiology' => 'تخدير وإنعاش',
+            'radiology' => 'أشعة',
+            'laboratory' => 'مختبرات وتحاليل',
+            'emergency_medicine' => 'طوارئ',
+            'intensive_care' => 'عناية مركزة',
+            'plastic_surgery' => 'جراحة تجميل',
+            'pediatric_surgery' => 'جراحة أطفال',
+            'vascular_surgery' => 'جراحة أوعية دموية',
+            'maxillofacial_surgery' => 'جراحة الوجه والفكين',
+            'dentistry' => 'طب الأسنان',
+            'physiotherapy' => 'علاج طبيعي',
+            'pharmacist' => 'صيدلي',
+            'other' => 'تخصص آخر (اكتبه في الملاحظات)',
+        ],
+        'coverage_years' => [
+            '1' => 'سنة واحدة',
+            '2' => 'سنتان',
+            '3' => 'ثلاث سنوات',
+        ],
     ],
 
     'documents' => [
@@ -84,6 +166,8 @@ return [
         'worker_passport' => 'صورة جواز سفر العامل',
         'employer_documents' => 'بيانات صاحب العمل أو الكفيل',
         'practice_license' => 'ترخيص مزاولة المهنة',
+        'identity_document' => 'إثبات الهوية (البطاقة الشخصية أو جواز السفر)',
+        'facility_license' => 'ترخيص مزاولة النشاط للجهة',
     ],
 
 ];
